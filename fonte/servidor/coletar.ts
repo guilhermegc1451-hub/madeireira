@@ -1,0 +1,94 @@
+// Lê os dois bancos e a Stripe. Este arquivo só faz GET: nada é cobrado, cancelado ou alterado.
+import { BRINCAZ_URL, LINK_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
+import { montarPainel } from './regras.js';
+import type { App, AssinaturaBruta, ContaBruta, FaturaAberta, Painel, VendaVitalicia } from './tipos.js';
+
+export interface Chaves { veio: string; brincaz: string; stripe: string }
+export class FalhaDeLeitura extends Error {}
+
+const LIMITE_MS = 12_000, MAX_PAGINAS = 200;
+type Json = any;
+
+async function ler(origem: string, url: string, headers: Record<string, string>): Promise<Json> {
+  let r: Response;
+  try {
+    r = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(LIMITE_MS), redirect: 'error' });
+  } catch {
+    throw new FalhaDeLeitura(`${origem} não respondeu. Tente de novo em instantes.`);
+  }
+  if (r.status === 401 || r.status === 403) throw new FalhaDeLeitura(`${origem} recusou a chave. Confira a chave e as permissões dela na Vercel.`);
+  if (r.status === 404) throw new FalhaDeLeitura(`${origem} ainda não tem a consulta do painel.`);
+  if (!r.ok) throw new FalhaDeLeitura(`${origem} respondeu com erro (${r.status}).`);
+  return r.json();
+}
+
+const cabSupabase = (chave: string): Record<string, string> =>
+  chave.startsWith('sb_') ? { apikey: chave } : { apikey: chave, Authorization: `Bearer ${chave}` };
+
+/** Consulta de leitura criada em cada banco (pasta banco/). Devolve só o que o painel mostra. */
+async function contas(app: App, chave: string): Promise<ContaBruta[]> {
+  const v = app === 'veio';
+  const linhas = await ler(v ? 'O banco do VEIO' : 'O banco do BRINCAZ', `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_contas`, cabSupabase(chave)) as Json[];
+  return linhas.map((l) => ({
+    id: l.id, app, nome: l.nome, cidade: l.cidade, whatsapp: l.whatsapp, email: l.email, plano: l.plano, planoAte: l.plano_ate,
+    testeAte: l.teste_ate, criadoEm: l.criado_em, clienteStripe: l.stripe_customer_id, assinaturaStripe: l.stripe_subscription_id, sua: l.sua,
+  }));
+}
+
+async function listaStripe(chave: string, caminho: string, params: [string, string][]): Promise<Json[]> {
+  const tudo: Json[] = [];
+  let depois = '';
+  for (let p = 0; p < MAX_PAGINAS; p++) {
+    const q = new URLSearchParams([...params, ['limit', '100']]);
+    if (depois) q.set('starting_after', depois);
+    const r = await ler('A Stripe', `https://api.stripe.com/v1/${caminho}?${q}`, { Authorization: `Bearer ${chave}`, 'Stripe-Version': '2024-06-20' });
+    tudo.push(...r.data);
+    if (!r.has_more || r.data.length === 0) return tudo;
+    depois = r.data[r.data.length - 1].id;
+  }
+  throw new FalhaDeLeitura('A Stripe tem registros demais para carregar de uma vez.');
+}
+
+const data = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
+const codigo = (x: Json): string => (typeof x === 'string' ? x : x?.id ?? '');
+
+async function assinaturas(chave: string): Promise<AssinaturaBruta[]> {
+  const subs = await listaStripe(chave, 'subscriptions', [['status', 'all'], ['expand[]', 'data.customer']]);
+  return subs.flatMap((s): AssinaturaBruta[] => {
+    const itens = (s.items?.data ?? []) as Json[];
+    const doApp = itens.filter((i) => PRODUTO_MENSAL[codigo(i.price?.product)]);
+    if (doApp.length === 0) return []; // outra venda da mesma conta Stripe (ex.: site da agência)
+    return [{
+      id: s.id, app: PRODUTO_MENSAL[codigo(doApp[0].price.product)], cliente: codigo(s.customer), contato: s.customer?.email ?? null,
+      status: s.status, valor: doApp.reduce((t, i) => t + (i.price.unit_amount ?? 0) * (i.quantity ?? 1), 0),
+      periodoFim: data(s.cancel_at ?? s.current_period_end ?? doApp[0].current_period_end),
+      vaiCancelar: Boolean(s.cancel_at_period_end || s.cancel_at),
+      encerradaEm: data(s.ended_at ?? s.canceled_at), criadaEm: data(s.created)!,
+    }];
+  });
+}
+
+async function faturasAbertas(chave: string): Promise<FaturaAberta[]> {
+  const f = await listaStripe(chave, 'invoices', [['status', 'open']]);
+  return f.filter((x) => x.subscription).map((x) => ({
+    assinatura: codigo(x.subscription), valor: x.amount_remaining ?? 0, desde: data(x.due_date ?? x.created)!,
+  }));
+}
+
+async function vendasVitalicias(chave: string, app: App): Promise<VendaVitalicia[]> {
+  const s = await listaStripe(chave, 'checkout/sessions', [
+    ['payment_link', LINK_VITALICIO[app]], ['status', 'complete'], ['expand[]', 'data.payment_intent.latest_charge'],
+  ]);
+  return s.filter((x) => x.payment_status === 'paid').map((x) => ({
+    app, conta: x.client_reference_id ?? null, contato: x.customer_details?.email ?? null,
+    pago: x.amount_total ?? 0, reembolsado: x.payment_intent?.latest_charge?.amount_refunded ?? 0,
+  }));
+}
+
+export async function coletar(chaves: Chaves, agora = new Date()): Promise<Painel> {
+  const [veio, brincaz, subs, faturas, vVeio, vBrincaz] = await Promise.all([
+    contas('veio', chaves.veio), contas('brincaz', chaves.brincaz),
+    assinaturas(chaves.stripe), faturasAbertas(chaves.stripe), vendasVitalicias(chaves.stripe, 'veio'), vendasVitalicias(chaves.stripe, 'brincaz'),
+  ]);
+  return montarPainel([...veio, ...brincaz], subs, faturas, [...vVeio, ...vBrincaz], agora);
+}

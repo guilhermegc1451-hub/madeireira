@@ -1,0 +1,44 @@
+export type App = 'veio' | 'brincaz';
+export type Situacao = 'ativo' | 'atrasado' | 'gratis' | 'cancelado' | 'bloqueado';
+
+export interface Cliente {
+  id: string;
+  app: App;
+  nome: string;
+  cidade: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  situacao: Situacao;
+  /** Nome do plano para mostrar: Mensal, Vitalício, Grátis, Teste, Liberado por você. */
+  plano: string;
+  /** Mensalidade em centavos, quando existe assinatura. */
+  mensalidade: number | null;
+  /** Renova em (ativo), vale até (cancelado/teste). */
+  ate: string | null;
+  /** Desde quando está sem pagar. */
+  venceuEm: string | null;
+  /** Quanto está em aberto, em centavos. */
+  devendo: number;
+  criadoEm: string;
+  reembolsado: boolean;
+  /** Plano pago no app, mas sem pagamento correspondente na Stripe. */
+  semStripe: boolean;
+  /** Conta do próprio dono: aparece na lista, mas não entra nos números. */
+  sua: boolean;
+}
+
+export interface Aviso { app: App; texto: string; contato: string | null }
+
+export interface Painel { clientes: Cliente[]; vitalicios: Record<App, number>; avisos: Aviso[]; geradoEm: string }
+
+export interface ContaBruta {
+  id: string; app: App; nome: string; cidade: string | null; whatsapp: string | null; email: string | null;
+  plano: string; planoAte: string | null; testeAte: string | null; criadoEm: string;
+  clienteStripe: string | null; assinaturaStripe: string | null; sua: boolean;
+}
+export interface AssinaturaBruta {
+  id: string; app: App; cliente: string; contato: string | null; status: string; valor: number;
+  periodoFim: string | null; vaiCancelar: boolean; encerradaEm: string | null; criadaEm: string;
+}
+export interface FaturaAberta { assinatura: string; valor: number; desde: string }
+export interface VendaVitalicia { app: App; conta: string | null; contato: string | null; pago: number; reembolsado: number }

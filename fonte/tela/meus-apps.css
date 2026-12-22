@@ -1,0 +1,14 @@
+.ja-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.ja-stats button.stat{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer}
+.ja-stats button.stat>span{display:block}
+.ja-stats button.stat[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--accent)}
+.ja-stats button.stat:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.ja-tem .stat-value,.ja-tem .stat-hint,.ja-bad{color:var(--bad)}
+.ja-warn{color:var(--warn)}
+.ja-erro{margin-bottom:16px;color:var(--bad)}
+.ja-avisos{margin-bottom:20px}.ja-avisos p{margin:0 0 8px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.ja-linha{flex-wrap:wrap;padding:14px 0}
+.ja-info{flex:1 1 220px;min-width:0;display:grid;gap:3px}
+.ja-nome{display:flex;gap:8px;align-items:center}.ja-nome strong{font-weight:600;overflow-wrap:anywhere;min-width:0}.ja-nome .badge{flex:none}
+a.ja-falar{text-decoration:none}
+@media (max-width:640px){a.ja-falar{flex:1 1 100%;height:44px}}

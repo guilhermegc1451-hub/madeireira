@@ -1,0 +1,15 @@
+# Meus Apps (IDEAL STUDIO)
+
+Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, em Empresa > Meus Apps. Só o Proprietário vê. Só consulta: não cobra, não cancela e não altera nada.
+
+- `../index.html`: o sistema, já com a parte nova encaixada por `aplicar.py`
+- `../api/meus-apps.mjs`: servidor, gerado a partir de `servidor/porta.ts`
+- `tela/`: a tela · `servidor/`: regras e leitura · `banco/`: consultas já criadas nos dois bancos · `tests/`: testes
+
+## Chaves (Vercel > projeto madeireira > Settings > Environment Variables, só em Production)
+
+- `STRIPE_CHAVE_LEITURA`: chave restrita do modo real (`rk_live_`), com Leitura em Subscriptions, Invoices, Customers, Checkout Sessions, PaymentIntents e Charges
+- `VEIO_CHAVE_SECRETA`: chave secreta (`sb_secret_`) do Supabase do VEIO
+- `BRINCAZ_CHAVE_SECRETA`: chave secreta (`sb_secret_`) do Supabase do BRINCAZ
+
+Depois de cadastrar, publicar de novo (Redeploy). As chaves nunca vão para o GitHub nem para conversas.

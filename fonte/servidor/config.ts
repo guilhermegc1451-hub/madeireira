@@ -1,0 +1,18 @@
+// Endereços e códigos públicos. Nenhuma chave secreta fica neste arquivo.
+import type { App } from './tipos.js';
+
+export const VEIO_URL = 'https://zydsillskjuaarfxvmxv.supabase.co';
+// Login do IDEAL STUDIO (endereço e chave públicos, os mesmos que já estão no index.html).
+export const STUDIO_URL = 'https://hrduunebujvfuxqhcygs.supabase.co';
+export const STUDIO_CHAVE_PUBLICA = 'sb_publishable_Hy0Soo-L0sH1ALRAh86PHA_FesnYfSq';
+export const BRINCAZ_URL = 'https://loatbbwhpcrrcygwzkvp.supabase.co';
+
+// A conta Stripe é a mesma para tudo: é por estes códigos que cada venda vai para o app certo.
+export const PRODUTO_MENSAL: Record<string, App> = {
+  prod_VqF6N26EkUjzW0: 'veio',
+  prod_VqcClW2ZIJ2lcU: 'brincaz',
+};
+export const LINK_VITALICIO: Record<App, string> = {
+  veio: 'plink_1UoYcpI8U0H9b25BI0a288MB',
+  brincaz: 'plink_1UouyYI8U0H9b25BY7VSqXuJ',
+};
