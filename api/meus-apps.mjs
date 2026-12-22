@@ -305,7 +305,7 @@ const responder = (status, corpo) => new Response(JSON.stringify(corpo), {
 		"X-Content-Type-Options": "nosniff"
 	}
 });
-/** Devolve null se é o Proprietário, ou o motivo da recusa. Quem responde é o banco do IDEAL STUDIO, não a tela. */
+/** Devolve null se é o Proprietário, ou o motivo da recusa. Quem responde é o banco do QG, não a tela. */
 async function conferirDono(token) {
 	const cab = {
 		apikey: STUDIO_CHAVE_PUBLICA,
@@ -316,7 +316,7 @@ async function conferirDono(token) {
 		headers: cab,
 		signal: AbortSignal.timeout(8e3)
 	});
-	if (r.status >= 500 || r.status === 429) throw new FalhaDeLeitura("O login do IDEAL STUDIO não respondeu. Tente de novo em instantes.");
+	if (r.status >= 500 || r.status === 429) throw new FalhaDeLeitura("O login do QG não respondeu. Tente de novo em instantes.");
 	if (!r.ok) return 401;
 	const b = await fetch(`${STUDIO_URL}/rest/v1/rpc/bootstrap`, {
 		method: "POST",

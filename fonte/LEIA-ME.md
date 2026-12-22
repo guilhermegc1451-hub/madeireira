@@ -1,4 +1,4 @@
-# Meus Apps (IDEAL STUDIO)
+# Meus Apps (QG)
 
 Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, em Empresa > Meus Apps. Só o Proprietário vê. Só consulta: não cobra, não cancela e não altera nada.
 

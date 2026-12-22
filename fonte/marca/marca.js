@@ -1,0 +1,2 @@
+/* ===== Logo QG (vetor) ===== */
+function jaMarca(){return pfE(`svg`,{className:`qg-marca`,viewBox:`51 94 1098 538`,role:`img`,"aria-label":`QG`},pfE(`path`,{fill:`currentColor`,fillRule:`evenodd`,d:`M382.87 565.63A244 244 0 1 1 522.63 425.87A120.5 120.5 0 0 0 382.87 565.63ZM295 196A142 142 0 1 0 295 480A142 142 0 1 0 295 196Z`}),pfE(`path`,{fill:`currentColor`,d:`M1086 174.5A244 244 0 1 0 1143.6 286.5H929.5V389H1037.6A142 142 0 1 1 1010 242.5Z`}),pfE(`circle`,{cx:501.5,cy:544.5,r:88,fill:`#14B86A`}))}

@@ -2,7 +2,7 @@
 import type { App } from './tipos.js';
 
 export const VEIO_URL = 'https://zydsillskjuaarfxvmxv.supabase.co';
-// Login do IDEAL STUDIO (endereço e chave públicos, os mesmos que já estão no index.html).
+// Login do QG (endereço e chave públicos, os mesmos que já estão no index.html).
 export const STUDIO_URL = 'https://hrduunebujvfuxqhcygs.supabase.co';
 export const STUDIO_CHAVE_PUBLICA = 'sb_publishable_Hy0Soo-L0sH1ALRAh86PHA_FesnYfSq';
 export const BRINCAZ_URL = 'https://loatbbwhpcrrcygwzkvp.supabase.co';

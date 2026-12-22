@@ -1,0 +1,6 @@
+.qg-marca{display:block;height:24px;width:auto;flex:none}
+.sidebar .brand,.auth-shell .brand{color:var(--text)}
+.sidebar .brand-name{display:flex}
+.auth-shell .brand{color:#fff!important}
+.auth-shell .qg-marca{height:30px}
+:root[data-pf] .sidebar .brand{color:#fff}

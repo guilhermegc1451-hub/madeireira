@@ -7,11 +7,11 @@ export const responder = (status: number, corpo: unknown) =>
     status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
   });
 
-/** Devolve null se é o Proprietário, ou o motivo da recusa. Quem responde é o banco do IDEAL STUDIO, não a tela. */
+/** Devolve null se é o Proprietário, ou o motivo da recusa. Quem responde é o banco do QG, não a tela. */
 export async function conferirDono(token: string): Promise<null | 401 | 403> {
   const cab = { apikey: STUDIO_CHAVE_PUBLICA, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const r = await fetch(`${STUDIO_URL}/auth/v1/user`, { headers: cab, signal: AbortSignal.timeout(8000) });
-  if (r.status >= 500 || r.status === 429) throw new FalhaDeLeitura('O login do IDEAL STUDIO não respondeu. Tente de novo em instantes.');
+  if (r.status >= 500 || r.status === 429) throw new FalhaDeLeitura('O login do QG não respondeu. Tente de novo em instantes.');
   if (!r.ok) return 401;
   // "bootstrap" é a mesma consulta que o sistema faz ao entrar: devolve o nível de acesso da pessoa em cada área.
   const b = await fetch(`${STUDIO_URL}/rest/v1/rpc/bootstrap`, { method: 'POST', headers: cab, body: '{}', signal: AbortSignal.timeout(8000) });
