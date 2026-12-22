@@ -13,3 +13,7 @@ Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, em Empres
 - `BRINCAZ_CHAVE_SECRETA`: chave secreta (`sb_secret_`) do Supabase do BRINCAZ
 
 Depois de cadastrar, publicar de novo (Redeploy). As chaves nunca vão para o GitHub nem para conversas.
+
+## Notificações no celular
+
+O banco anota cadastros, pagamentos e recados numa fila (`banco/*-notificacoes.sql`) e dá um toque em `/api/avisar`, que envia. Atrasos: uma vez por dia, pelo agendamento em `vercel.json`. `/api/avisos` liga, ajusta e desliga cada celular (só o Proprietário). As chaves de envio nascem sozinhas e ficam no banco do VEIO. Se o aviso falhar, o cadastro do cliente continua normal.

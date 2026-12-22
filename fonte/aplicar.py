@@ -3,6 +3,7 @@ import sys, pathlib
 aqui = pathlib.Path(__file__).parent
 s = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
 trocas = [
+  ('    <title>IDEAL STUDIO</title>\n', '    <title>IDEAL STUDIO</title>\n    <link rel="manifest" href="/app.webmanifest" />\n    <link rel="apple-touch-icon" href="/icones/icone-192.png" />\n'),
   ("label:`Histórico`,icon:Na}]}", "label:`Histórico`,icon:Na},{id:`apps`,label:`Meus Apps`,icon:Oo}]}"),
   ("historico:z_,configuracoes:Zu}", "historico:z_,apps:jaPagina,configuracoes:Zu}"),
   ("function iu({children:e}){let t=ct(),n=js[t.ws],", "function iu({children:e}){let t=ct(),n=jaMenu(js[t.ws]),"),

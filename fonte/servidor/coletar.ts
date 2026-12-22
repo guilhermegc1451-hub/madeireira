@@ -22,7 +22,7 @@ async function ler(origem: string, url: string, headers: Record<string, string>)
   return r.json();
 }
 
-const cabSupabase = (chave: string): Record<string, string> =>
+export const cabSupabase = (chave: string): Record<string, string> =>
   chave.startsWith('sb_') ? { apikey: chave } : { apikey: chave, Authorization: `Bearer ${chave}` };
 
 /** Consulta de leitura criada em cada banco (pasta banco/). Devolve só o que o painel mostra. */

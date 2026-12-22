@@ -7,6 +7,7 @@
 .ja-warn{color:var(--warn)}
 .ja-erro{margin-bottom:16px;color:var(--bad)}
 .ja-avisos{margin-bottom:20px}.ja-avisos p{margin:0 0 8px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.ja-chip{height:38px;padding:0 14px;border-radius:19px}.ja-chip[aria-pressed=true]{background:rgba(var(--tint),.12);color:var(--text);border-color:var(--text-2)}
 .ja-linha{flex-wrap:wrap;padding:14px 0}
 .ja-recado{margin:4px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ja-info{flex:1 1 220px;min-width:0;display:grid;gap:3px}

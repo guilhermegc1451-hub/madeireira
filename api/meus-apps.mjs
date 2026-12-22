@@ -296,8 +296,7 @@ async function coletar(chaves, agora = /* @__PURE__ */ new Date()) {
 	}).sort((x, y) => y.criadoEm.localeCompare(x.criadoEm));
 	return painel;
 }
-// fonte/servidor/porta.ts
-const config = { maxDuration: 30 };
+// fonte/servidor/acesso.ts
 const responder = (status, corpo) => new Response(JSON.stringify(corpo), {
 	status,
 	headers: {
@@ -328,8 +327,11 @@ async function conferirDono(token) {
 	if (!b.ok) throw new FalhaDeLeitura("Não consegui conferir seu acesso. Tente de novo em instantes.");
 	return ((await b.json())?.workspaces ?? []).some((a) => a.slug === "personal" && a.role === "owner") ? null : 403;
 }
+const lerToken = (req) => /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(req.headers.get("authorization") ?? "")?.[1];
+// fonte/servidor/porta.ts
+const config = { maxDuration: 30 };
 async function GET(req) {
-	const token = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(req.headers.get("authorization") ?? "")?.[1];
+	const token = lerToken(req);
 	if (!token) return responder(401, { erro: "Entre de novo para continuar." });
 	try {
 		const recusa = await conferirDono(token);
