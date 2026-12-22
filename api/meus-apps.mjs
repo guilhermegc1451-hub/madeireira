@@ -3,6 +3,7 @@ const VEIO_URL = "https://zydsillskjuaarfxvmxv.supabase.co";
 const STUDIO_URL = "https://hrduunebujvfuxqhcygs.supabase.co";
 const STUDIO_CHAVE_PUBLICA = "sb_publishable_Hy0Soo-L0sH1ALRAh86PHA_FesnYfSq";
 const BRINCAZ_URL = "https://loatbbwhpcrrcygwzkvp.supabase.co";
+const CONTAS_DO_DONO = ["ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f"];
 const PRODUTO_MENSAL = {
 	prod_VqF6N26EkUjzW0: "veio",
 	prod_VqcClW2ZIJ2lcU: "brincaz"
@@ -121,7 +122,7 @@ function montarPainel(contas, assinaturas, faturas, vendas, agora) {
 		};
 		if (c.plano === "teste" && futuro(c.testeAte)) return {
 			...base,
-			plano: "Teste",
+			plano: "Período de teste",
 			ate: c.testeAte
 		};
 		return base;
@@ -196,7 +197,7 @@ async function contas(app, chave) {
 		criadoEm: l.criado_em,
 		clienteStripe: l.stripe_customer_id,
 		assinaturaStripe: l.stripe_subscription_id,
-		sua: l.sua
+		sua: l.sua || CONTAS_DO_DONO.includes(l.id)
 	}));
 }
 async function listaStripe(chave, caminho, params) {

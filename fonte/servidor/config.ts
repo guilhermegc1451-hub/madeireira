@@ -7,6 +7,9 @@ export const STUDIO_URL = 'https://hrduunebujvfuxqhcygs.supabase.co';
 export const STUDIO_CHAVE_PUBLICA = 'sb_publishable_Hy0Soo-L0sH1ALRAh86PHA_FesnYfSq';
 export const BRINCAZ_URL = 'https://loatbbwhpcrrcygwzkvp.supabase.co';
 
+// Contas do próprio dono que não estão no login de administrador. Ficam fora da lista e dos números.
+export const CONTAS_DO_DONO = ['ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f']; // BRINCAZ: brinquedos
+
 // A conta Stripe é a mesma para tudo: é por estes códigos que cada venda vai para o app certo.
 export const PRODUTO_MENSAL: Record<string, App> = {
   prod_VqF6N26EkUjzW0: 'veio',

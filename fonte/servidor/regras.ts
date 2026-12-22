@@ -54,7 +54,7 @@ export function montarPainel(
     }
     if (sub) return { ...base, situacao: 'cancelado', plano: 'Mensal', ate: sub.encerradaEm };
     if (venda.some((v) => v.pago > 0 && v.reembolsado >= v.pago)) return { ...base, situacao: 'cancelado', plano: 'Vitalício', reembolsado: true };
-    if (c.plano === 'teste' && futuro(c.testeAte)) return { ...base, plano: 'Teste', ate: c.testeAte };
+    if (c.plano === 'teste' && futuro(c.testeAte)) return { ...base, plano: 'Período de teste', ate: c.testeAte };
     return base;
   });
 

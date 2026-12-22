@@ -22,7 +22,7 @@ describe('situação do cliente', () => {
   it('vitalício pago é ativo e soma no total', () => { const r = um(conta({ plano: 'vitalicio' }), [], [], [venda()]); expect(r.c).toMatchObject({ situacao: 'ativo', semStripe: false }); expect(r.vitalicios).toEqual({ veio: 39700, brincaz: 0 }); });
   it('vitalício reembolsado sai do total e vira cancelado', () => { const r = um(conta(), [], [], [venda({ reembolsado: 39700 })]); expect(r.c).toMatchObject({ situacao: 'cancelado', reembolsado: true }); expect(r.vitalicios.veio).toBe(0); });
   it('teste valendo e teste vencido são grátis', () => {
-    expect(um(conta({ plano: 'teste', testeAte: '2026-12-30T00:00:00Z' })).c).toMatchObject({ situacao: 'gratis', plano: 'Teste' });
+    expect(um(conta({ plano: 'teste', testeAte: '2026-12-30T00:00:00Z' })).c).toMatchObject({ situacao: 'gratis', plano: 'Período de teste' });
     expect(um(conta({ plano: 'teste', testeAte: '2026-12-20T00:00:00Z' })).c).toMatchObject({ situacao: 'gratis', plano: 'Grátis' });
   });
   it('mensal no app sem nada na Stripe fica marcado', () => expect(um(conta({ plano: 'mensal', planoAte: '2027-01-01T00:00:00Z' })).c).toMatchObject({ situacao: 'ativo', semStripe: true }));

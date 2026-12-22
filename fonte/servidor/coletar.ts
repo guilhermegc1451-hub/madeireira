@@ -1,5 +1,5 @@
 // Lê os dois bancos e a Stripe. Este arquivo só faz GET: nada é cobrado, cancelado ou alterado.
-import { BRINCAZ_URL, LINK_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
+import { BRINCAZ_URL, CONTAS_DO_DONO, LINK_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
 import { montarPainel } from './regras.js';
 import type { App, AssinaturaBruta, ContaBruta, FaturaAberta, Painel, VendaVitalicia } from './tipos.js';
 
@@ -31,7 +31,7 @@ async function contas(app: App, chave: string): Promise<ContaBruta[]> {
   const linhas = await ler(v ? 'O banco do VEIO' : 'O banco do BRINCAZ', `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_contas`, cabSupabase(chave)) as Json[];
   return linhas.map((l) => ({
     id: l.id, app, nome: l.nome, cidade: l.cidade, whatsapp: l.whatsapp, email: l.email, plano: l.plano, planoAte: l.plano_ate,
-    testeAte: l.teste_ate, criadoEm: l.criado_em, clienteStripe: l.stripe_customer_id, assinaturaStripe: l.stripe_subscription_id, sua: l.sua,
+    testeAte: l.teste_ate, criadoEm: l.criado_em, clienteStripe: l.stripe_customer_id, assinaturaStripe: l.stripe_subscription_id, sua: l.sua || CONTAS_DO_DONO.includes(l.id),
   }));
 }
 
