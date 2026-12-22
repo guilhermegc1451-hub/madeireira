@@ -25,7 +25,11 @@ export interface Cliente {
   semStripe: boolean;
   /** Conta do próprio dono: aparece na lista, mas não entra nos números. */
   sua: boolean;
+  uso: Uso | null;
 }
+
+/** O que a conta já fez no app: só quantidades e datas. */
+export interface Uso { ultimo: string; feitoEm: string | null; itens: Record<string, number> }
 
 export interface Aviso { app: App; texto: string; contato: string | null }
 

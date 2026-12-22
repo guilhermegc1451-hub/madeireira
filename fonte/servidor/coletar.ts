@@ -1,7 +1,7 @@
 // Lê os dois bancos e a Stripe. Este arquivo só faz GET: nada é cobrado, cancelado ou alterado.
 import { BRINCAZ_URL, CONTAS_DO_DONO, LINK_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
 import { montarPainel } from './regras.js';
-import type { App, AssinaturaBruta, Avaliacao, ContaBruta, FaturaAberta, Painel, VendaVitalicia } from './tipos.js';
+import type { App, AssinaturaBruta, Avaliacao, ContaBruta, FaturaAberta, Painel, Uso, VendaVitalicia } from './tipos.js';
 
 export interface Chaves { veio: string; brincaz: string; stripe: string }
 export class FalhaDeLeitura extends Error {}
@@ -40,6 +40,12 @@ async function avaliacoes(app: App, chave: string): Promise<AvaliacaoBruta[]> {
   const v = app === 'veio';
   const linhas = await ler(v ? 'O banco do VEIO' : 'O banco do BRINCAZ', `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_avaliacoes`, cabSupabase(chave)) as Json[];
   return linhas.map((l) => ({ id: l.id, app, conta: l.conta, tipo: l.tipo, nota: l.nota, mensagem: l.mensagem, status: l.status, criadoEm: l.criado_em }));
+}
+
+async function usos(app: App, chave: string): Promise<[string, Uso][]> {
+  const v = app === 'veio';
+  const linhas = await ler(v ? 'O banco do VEIO' : 'O banco do BRINCAZ', `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_uso`, cabSupabase(chave)) as Json[];
+  return linhas.map((l) => [`${app}:${l.conta}`, { ultimo: l.ultimo, feitoEm: l.feito_em, itens: l.itens }]);
 }
 
 async function listaStripe(chave: string, caminho: string, params: [string, string][]): Promise<Json[]> {
@@ -93,14 +99,17 @@ async function vendasVitalicias(chave: string, app: App): Promise<VendaVitalicia
 }
 
 export async function coletar(chaves: Chaves, agora = new Date()): Promise<Painel> {
-  const [veio, brincaz, subs, faturas, vVeio, vBrincaz, aVeio, aBrincaz] = await Promise.all([
+  const [veio, brincaz, subs, faturas, vVeio, vBrincaz, aVeio, aBrincaz, uVeio, uBrincaz] = await Promise.all([
     contas('veio', chaves.veio), contas('brincaz', chaves.brincaz),
     assinaturas(chaves.stripe), faturasAbertas(chaves.stripe), vendasVitalicias(chaves.stripe, 'veio'), vendasVitalicias(chaves.stripe, 'brincaz'),
     avaliacoes('veio', chaves.veio), avaliacoes('brincaz', chaves.brincaz),
+    usos('veio', chaves.veio), usos('brincaz', chaves.brincaz),
   ]);
   const contasTodas = [...veio, ...brincaz];
   const porConta = new Map(contasTodas.map((c) => [`${c.app}:${c.id}`, c]));
   const painel = montarPainel(contasTodas, subs, faturas, [...vVeio, ...vBrincaz], agora);
+  const uso = new Map([...uVeio, ...uBrincaz]);
+  for (const c of painel.clientes) c.uso = uso.get(`${c.app}:${c.id}`) ?? null;
   painel.avaliacoes = [...aVeio, ...aBrincaz].map(({ conta, ...a }) => {
     const c = porConta.get(`${a.app}:${conta}`);
     return { ...a, nome: c?.nome ?? 'Conta não encontrada', whatsapp: c?.whatsapp ?? null, email: c?.email ?? null, sua: c?.sua ?? false };

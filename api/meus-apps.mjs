@@ -51,7 +51,8 @@ function montarPainel(contas, assinaturas, faturas, vendas, agora) {
 			venceuEm: null,
 			devendo: 0,
 			reembolsado: false,
-			semStripe: false
+			semStripe: false,
+			uso: null
 		};
 		if (c.plano === "bloqueado") return {
 			...base,
@@ -214,6 +215,14 @@ async function avaliacoes(app, chave) {
 		criadoEm: l.criado_em
 	}));
 }
+async function usos(app, chave) {
+	const v = app === "veio";
+	return (await ler(v ? "O banco do VEIO" : "O banco do BRINCAZ", `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_uso`, cabSupabase(chave))).map((l) => [`${app}:${l.conta}`, {
+		ultimo: l.ultimo,
+		feitoEm: l.feito_em,
+		itens: l.itens
+	}]);
+}
 async function listaStripe(chave, caminho, params) {
 	const tudo = [];
 	let depois = "";
@@ -271,7 +280,7 @@ async function vendasVitalicias(chave, app) {
 	}));
 }
 async function coletar(chaves, agora = /* @__PURE__ */ new Date()) {
-	const [veio, brincaz, subs, faturas, vVeio, vBrincaz, aVeio, aBrincaz] = await Promise.all([
+	const [veio, brincaz, subs, faturas, vVeio, vBrincaz, aVeio, aBrincaz, uVeio, uBrincaz] = await Promise.all([
 		contas("veio", chaves.veio),
 		contas("brincaz", chaves.brincaz),
 		assinaturas(chaves.stripe),
@@ -279,11 +288,15 @@ async function coletar(chaves, agora = /* @__PURE__ */ new Date()) {
 		vendasVitalicias(chaves.stripe, "veio"),
 		vendasVitalicias(chaves.stripe, "brincaz"),
 		avaliacoes("veio", chaves.veio),
-		avaliacoes("brincaz", chaves.brincaz)
+		avaliacoes("brincaz", chaves.brincaz),
+		usos("veio", chaves.veio),
+		usos("brincaz", chaves.brincaz)
 	]);
 	const contasTodas = [...veio, ...brincaz];
 	const porConta = new Map(contasTodas.map((c) => [`${c.app}:${c.id}`, c]));
 	const painel = montarPainel(contasTodas, subs, faturas, [...vVeio, ...vBrincaz], agora);
+	const uso = new Map([...uVeio, ...uBrincaz]);
+	for (const c of painel.clientes) c.uso = uso.get(`${c.app}:${c.id}`) ?? null;
 	painel.avaliacoes = [...aVeio, ...aBrincaz].map(({ conta, ...a }) => {
 		const c = porConta.get(`${a.app}:${conta}`);
 		return {

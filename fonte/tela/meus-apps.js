@@ -17,7 +17,7 @@ return`Entrou em ${jaDia(c.criadoEm)}`}
 function jaMsg(c){let a=jaAPP[c.app],oi=`Olá! Aqui é o Guilherme, do ${a}.`;
 if(c.situacao===`atrasado`)return`${oi} A cobrança do plano Mensal da ${c.nome} não passou. Para continuar sem limite, é só atualizar o pagamento aqui: ${jaPORTAL}\nSe precisar de ajuda, me chama.`;
 if(c.situacao===`cancelado`)return`${oi} Vi que a ${c.nome} cancelou o plano. Pode me contar o que faltou? Sua resposta me ajuda a melhorar o ${a}.`;
-if(c.situacao===`gratis`)return`${oi} Vi que a ${c.nome} criou uma conta. Conseguiu usar direitinho? Se tiver dúvida, me chama.`;
+if(c.situacao===`gratis`){let q=c.nome.includes(`@`)?`você`:`a ${c.nome}`,v=c.app===`veio`;return jaEtapa(c)===`usou`?`${oi} O que você está achando do ${a} até agora? Se tiver alguma dúvida ou ideia, me chama.`:`${oi} Vi que ${q} criou uma conta, obrigado por testar! Quer ajuda para ${v?`montar o primeiro orçamento`:`cadastrar os brinquedos e receber a primeira reserva`}? É só me responder que eu te explico.`}
 return`${oi} Tudo certo com a ${c.nome}? Se precisar de algo no ${a}, me chama.`}
 function jaContato(c,m){let t=encodeURIComponent(m||jaMsg(c)),n=(c.whatsapp||``).replace(/\D/g,``);
 if(n.length>=10)return[`https://wa.me/${n.length<=11?`55`+n:n}?text=${t}`,`Chamar no WhatsApp`];
@@ -49,11 +49,22 @@ let erroEl=erro&&pfE(`p`,{className:`ja-bad`,role:`alert`,style:{margin:`10px 0 
 return pfE(`section`,{className:`card`,style:{marginBottom:16}},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},e.ligado?`Avisos neste celular`:`Receba um aviso a cada cadastro`),e.ligado&&pfE(K,{size:`sm`,variant:`ghost`,onClick:fechar},`Fechar`)),
 e.ligado?pfE(`div`,{className:`row wrap`,role:`group`,"aria-label":`Escolher os avisos`},jaAVISOS.map(([k,n])=>pfE(`button`,{key:k,type:`button`,className:`chip ja-chip`,"aria-pressed":e.tipos.includes(k),disabled:!!indo,onClick:trocar(k)},n))):pfE(`p`,{className:`muted`,style:{margin:0,fontSize:14}},`Chega no celular mesmo com o app fechado. Também avisa de pagamentos, atrasos e avaliações.`),
 pfE(`div`,{className:`row wrap`,style:{marginTop:14}},e.ligado?pfE(j.Fragment,null,pfE(K,{onClick:testar,loading:indo===`testar`},`Enviar teste`),bi,pfE(K,{variant:`ghost`,onClick:desligar,loading:indo===`desligar`},`Desligar`)):pfE(j.Fragment,null,pfE(K,{variant:`primary`,onClick:ativar,loading:indo===`ativar`},`Ativar notificações`),bi)),erroEl)}
-function jaLinha(c){let [rot,tom]=jaSIT[c.situacao],f=jaContato(c);
-return pfE(`div`,{key:c.app+c.id,className:`list-row ja-linha`},pfE(`div`,{className:`ja-info`},pfE(`div`,{className:`ja-nome`},pfE(`strong`,null,c.nome),pfE(ac,{tone:tom},rot)),
-pfE(`div`,{className:`meta`},[jaAPP[c.app],c.plano!==rot&&c.plano+(c.mensalidade!==null?` ${pfR(c.mensalidade)}`:``),c.cidade].filter(Boolean).join(` · `)),
-pfE(`div`,{className:c.situacao===`atrasado`?`ja-bad`:`muted`,style:{fontSize:13}},jaDetalhe(c)),
-c.semStripe&&pfE(`div`,{className:`ja-warn`,style:{fontSize:12.5}},`Não achei o pagamento na Stripe. Vale conferir.`)),
+/* ---- uso do app: só quantidades e datas ---- */
+var jaPASSOS={veio:[[`materiais`,`Cadastrou material`],[`servicos`,`Cadastrou serviço`],[`clientes`,`Cadastrou cliente`],[`criados`,`Fez orçamento`],[`enviados`,`Enviou orçamento`],[`vistos`,`Cliente abriu o orçamento`],[`aprovados`,`Orçamento aprovado`]],
+brincaz:[[`brinquedos`,`Cadastrou brinquedo`],[`clientes`,`Cadastrou cliente`],[`criados`,`Teve reserva`],[`pelo_link`,`Reserva pelo link`],[`confirmadas`,`Reserva confirmada`]]};
+function jaEtapa(c){if(!c.uso)return null;let i=c.uso.itens;return i.criados>0?`usou`:Object.values(i).some(n=>n>0)?`comecou`:`parou`}
+function jaQuando(d){let q=jaHa(d);return q===`hoje`?`hoje às ${new Date(d).toLocaleTimeString(`pt-BR`,{...jaTZ,hour:`2-digit`,minute:`2-digit`})}`:q}
+function jaResumo(c){let e=jaEtapa(c),n=c.uso.itens.criados,v=c.app===`veio`;return e===`usou`?v?`Fez ${n} ${n===1?`orçamento`:`orçamentos`}`:`Teve ${n} ${n===1?`reserva`:`reservas`}`:e===`comecou`?`Começou a cadastrar, sem ${v?`orçamento`:`reserva`}`:`Só criou a conta`}
+function jaLinha({c}){let [rot,tom]=jaSIT[c.situacao],f=jaContato(c),[ab,setAb]=(0,j.useState)(!1),e=jaEtapa(c),id=`ja-${c.app}-${c.id}`;
+return pfE(`div`,{className:`list-row ja-linha`},pfE(`button`,{type:`button`,className:`ja-info ja-abrir`,"aria-expanded":ab,"aria-controls":id,onClick:()=>setAb(!ab)},pfE(`span`,{className:`ja-nome`},pfE(`strong`,null,c.nome),pfE(ac,{tone:tom},rot),pfE(`svg`,{className:`ja-seta`,viewBox:`0 0 24 24`,width:18,height:18,fill:`none`,stroke:`currentColor`,strokeWidth:2,"aria-hidden":!0},pfE(`path`,{d:`m6 9 6 6 6-6`}))),
+pfE(`span`,{className:`meta`},[jaAPP[c.app],c.plano!==rot&&c.plano+(c.mensalidade!==null?` ${pfR(c.mensalidade)}`:``),c.cidade].filter(Boolean).join(` · `)),
+e&&pfE(`span`,{className:`ja-uso ${e}`},jaResumo(c)),
+pfE(`span`,{className:c.situacao===`atrasado`?`ja-bad`:`muted`,style:{fontSize:13}},jaDetalhe(c)),
+c.semStripe&&pfE(`span`,{className:`ja-warn`,style:{fontSize:12.5}},`Não achei o pagamento na Stripe. Vale conferir.`)),
+ab&&pfE(`div`,{id,className:`ja-ficha`},c.uso?pfE(j.Fragment,null,pfE(`p`,null,pfE(`b`,null,`Último uso: `),jaQuando(c.uso.ultimo),pfE(`span`,{className:`muted`},` · entrou em ${jaDia(c.criadoEm)}`)),
+pfE(`ul`,null,jaPASSOS[c.app].map(([k,n])=>{let q=c.uso.itens[k]||0;return pfE(`li`,{key:k,className:q?`sim`:`nao`},pfE(`span`,{className:`ja-marca`,"aria-hidden":!0},q?`✓`:`–`),pfE(`span`,null,n),pfE(`b`,null,q||`Não`))})),
+c.uso.feitoEm&&pfE(`p`,{className:`muted`},`${c.app===`veio`?`Último orçamento`:`Última reserva`}: ${jaQuando(c.uso.feitoEm)}`)):pfE(`p`,{className:`muted`},`Ainda não tenho os dados de uso desta conta.`),
+c.email&&pfE(`p`,{className:`muted`,style:{overflowWrap:`anywhere`}},c.email)),
 f&&pfE(`a`,{className:`btn ${c.situacao===`atrasado`?`primary`:``} ja-falar`,href:f[0],target:`_blank`,rel:`noopener noreferrer`},f[1]))}
 var jaTIPO={elogio:[`Elogio`,`good`],sugestao:[`Sugestão`,`neutral`],problema:[`Problema`,`bad`],outro:[`Outro`,`neutral`]},jaST={nova:`Nova`,lida:`Lida`,feita:`Resolvida`};
 function jaNota(n){return n.toLocaleString(`pt-BR`,{maximumFractionDigits:1})}
@@ -82,9 +93,10 @@ pfE(`div`,{style:{marginBottom:16}},pfE(sc,{value:app,onChange:setApp,label:`Esc
 pfE(`div`,{style:{marginBottom:16}},pfE(sc,{value:ver,onChange:setVer,label:`Escolher o que ver`,options:[{value:`clientes`,label:`Clientes`},{value:`avaliacoes`,label:nov?`Avaliações (${nov} ${nov===1?`nova`:`novas`})`:`Avaliações`}]})),
 ver===`avaliacoes`?pfE(jaAvaliacoes,{lista:avs}):pfE(j.Fragment,null,
 pfE(`div`,{className:`stats ja-stats`,role:`group`,"aria-label":`Filtrar por situação`},jaGRUPOS.map(([k,nome])=>pfE(`button`,{key:k,type:`button`,className:`stat ${k===`atrasado`&&n(k)?`ja-tem`:``}`,"aria-pressed":g===k,onClick:()=>setG(g===k?null:k)},pfE(`span`,{className:`stat-label`},nome),pfE(`span`,{className:`stat-value`},n(k)),pfE(`span`,{className:`stat-hint`},k===`atrasado`?n(k)?`${pfR(dev)} em aberto`:`Ninguém devendo`:`\u00a0`)))),
+reais.some(c=>c.uso)&&pfE(`div`,{className:`stats ja-stats`},pfE(rc,{label:app===`veio`?`Fizeram orçamento`:app===`brincaz`?`Tiveram reserva`:`Usaram de verdade`,value:`${reais.filter(c=>jaEtapa(c)===`usou`).length} de ${reais.length}`,hint:app===`todos`?`Orçamento ou reserva`:null}),pfE(rc,{label:`Só criaram a conta`,value:`${reais.filter(c=>jaEtapa(c)===`parou`).length} de ${reais.length}`,hint:app===`todos`?`Não cadastraram nada`:null})),
 pfE(`div`,{className:`stats ja-stats`},pfE(rc,{label:`Mensalidades por mês`,value:pfR(mes)}),pfE(rc,{label:`Vitalícios, total vendido`,value:pfR(vit)})),
 av.length>0&&pfE(`section`,{className:`card ja-avisos`},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},`Para conferir`)),av.map((a,i)=>pfE(`p`,{key:i},a.texto,a.contato&&pfE(`span`,{className:`muted`},` `+a.contato)))),
 pfE(`section`,{className:`card`},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},g?jaGRUPOS.find(x=>x[0]===g)[1]:`Todos os clientes`),g&&pfE(K,{size:`sm`,variant:`ghost`,onClick:()=>setG(null)},`Ver todos`)),
 pfE(`input`,{className:`input`,type:`search`,placeholder:`Buscar por nome, cidade ou e-mail`,"aria-label":`Buscar cliente`,value:b,onChange:e=>setB(e.target.value)}),
-l.length?pfE(`div`,{className:`list`,style:{marginTop:8}},l.map(jaLinha)):pfE(ic,{title:b?`Nenhum cliente com essa busca`:`Nenhum cliente aqui por enquanto`}))))}
+l.length?pfE(`div`,{className:`list`,style:{marginTop:8}},l.map(c=>pfE(jaLinha,{key:c.app+c.id,c}))):pfE(ic,{title:b?`Nenhum cliente com essa busca`:`Nenhum cliente aqui por enquanto`}))))}
 

@@ -27,7 +27,7 @@ export function montarPainel(
 
     const base: Cliente = {
       id: c.id, app: c.app, nome: c.nome, cidade: c.cidade, whatsapp: c.whatsapp, email: c.email, criadoEm: c.criadoEm, sua: c.sua,
-      situacao: 'gratis', plano: 'Grátis', mensalidade: null, ate: null, venceuEm: null, devendo: 0, reembolsado: false, semStripe: false,
+      situacao: 'gratis', plano: 'Grátis', mensalidade: null, ate: null, venceuEm: null, devendo: 0, reembolsado: false, semStripe: false, uso: null,
     };
 
     if (c.plano === 'bloqueado') return { ...base, situacao: 'bloqueado', plano: 'Bloqueado' };

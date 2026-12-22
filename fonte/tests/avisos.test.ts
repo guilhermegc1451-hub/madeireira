@@ -40,6 +40,7 @@ beforeEach(() => {
     if (f === 'painel_atraso_vez') return Response.json(vez);
     if (f === 'painel_atraso_novos') return Response.json(b.p_chaves);
     if (f === 'painel_contas') return Response.json(app === 'veio' ? [{ id: 'e1', nome: 'Loja X', plano: 'mensal', stripe_customer_id: 'c1', stripe_subscription_id: 's1', criado_em: '2026-12-01T00:00:00Z', sua: false }] : []);
+    if (f === 'painel_uso') return Response.json([]);
     if (f === 'painel_avaliacoes') return Response.json([]);
     return new Response(null, { status: 204 });
   });

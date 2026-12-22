@@ -9,6 +9,16 @@
 .ja-avisos{margin-bottom:20px}.ja-avisos p{margin:0 0 8px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
 .ja-chip{height:38px;padding:0 14px;border-radius:19px}.ja-chip[aria-pressed=true]{background:rgba(var(--tint),.12);color:var(--text);border-color:var(--text-2)}
 .ja-linha{flex-wrap:wrap;padding:14px 0}
+.ja-abrir{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.ja-abrir:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+.ja-seta{margin-left:auto;flex:none;color:var(--muted);transition:transform .18s ease-out}.ja-abrir[aria-expanded=true] .ja-seta{transform:rotate(180deg)}
+.ja-uso{font-size:13.5px;font-weight:600}.ja-uso.usou{color:var(--good)}.ja-uso.comecou{color:var(--warn)}.ja-uso.parou{color:var(--muted)}
+.ja-ficha{flex:1 1 100%;order:3;display:grid;gap:10px;padding:14px;border-radius:12px;background:rgba(var(--tint),.05);font-size:14px}
+.ja-ficha p{margin:0}.ja-ficha ul{margin:0;padding:0;list-style:none}
+.ja-ficha li{display:flex;gap:10px;align-items:center;padding:7px 0}.ja-ficha li b{margin-left:auto;font-weight:600}
+.ja-ficha .ja-marca{width:16px;text-align:center}.ja-ficha .sim .ja-marca{color:var(--good)}.ja-ficha .nao{color:var(--muted)}.ja-ficha .nao b{font-weight:400}
+a.ja-falar{order:4}
+@media (prefers-reduced-motion:reduce){.ja-seta{transition:none}}
 .ja-recado{margin:4px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ja-info{flex:1 1 220px;min-width:0;display:grid;gap:3px}
 .ja-nome{display:flex;gap:8px;align-items:center}.ja-nome strong{font-weight:600;overflow-wrap:anywhere;min-width:0}.ja-nome .badge{flex:none}
