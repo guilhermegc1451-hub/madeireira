@@ -29,7 +29,13 @@ export interface Cliente {
 
 export interface Aviso { app: App; texto: string; contato: string | null }
 
-export interface Painel { clientes: Cliente[]; vitalicios: Record<App, number>; avisos: Aviso[]; geradoEm: string }
+/** Recado que o cliente mandou pelo app, com nota de 1 a 5 quando ele deu. */
+export interface Avaliacao {
+  id: string; app: App; tipo: string; nota: number | null; mensagem: string; status: string; criadoEm: string;
+  nome: string; whatsapp: string | null; email: string | null; sua: boolean;
+}
+
+export interface Painel { clientes: Cliente[]; avaliacoes: Avaliacao[]; vitalicios: Record<App, number>; avisos: Aviso[]; geradoEm: string }
 
 export interface ContaBruta {
   id: string; app: App; nome: string; cidade: string | null; whatsapp: string | null; email: string | null;

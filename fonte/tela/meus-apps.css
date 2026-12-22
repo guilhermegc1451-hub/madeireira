@@ -8,6 +8,7 @@
 .ja-erro{margin-bottom:16px;color:var(--bad)}
 .ja-avisos{margin-bottom:20px}.ja-avisos p{margin:0 0 8px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
 .ja-linha{flex-wrap:wrap;padding:14px 0}
+.ja-recado{margin:4px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ja-info{flex:1 1 220px;min-width:0;display:grid;gap:3px}
 .ja-nome{display:flex;gap:8px;align-items:center}.ja-nome strong{font-weight:600;overflow-wrap:anywhere;min-width:0}.ja-nome .badge{flex:none}
 a.ja-falar{text-decoration:none}

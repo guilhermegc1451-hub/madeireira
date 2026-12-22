@@ -10,6 +10,7 @@ const assinatura = (id: string, product: string, status: string) => ({ id, statu
 const rota: Rota = (u) => {
   if (u.pathname === '/auth/v1/user') return usuarioOk ? { email: 'Dono@x.com' } : new Response('{}', { status: 401 });
   if (u.pathname.endsWith('/bootstrap')) return { workspaces: [{ slug: 'madeireira', role: 'owner' }, { slug: 'personal', role: papel }] };
+  if (u.pathname.endsWith('/painel_avaliacoes')) return u.hostname.startsWith('zyd') ? [{ id: 'a1', conta: 'e2', tipo: 'elogio', nota: 5, mensagem: 'Gostei', status: 'nova', criado_em: '2026-12-20T00:00:00Z' }] : [];
   if (u.pathname.endsWith('/painel_contas')) return ['e1', 'e2'].map((id) => ({ id, nome: id, cidade: null, whatsapp: null, email: 'cli@x.com', plano: id === 'e2' && u.hostname.startsWith('zyd') ? 'mensal' : 'gratis', plano_ate: null, teste_ate: null, criado_em: '2026-12-01T00:00:00Z', stripe_customer_id: null, stripe_subscription_id: id === 'e2' ? 's2' : null, sua: id === 'e1' }));
   if (u.hostname === 'api.stripe.com' && stripeStatus !== 200) return new Response('segredo interno', { status: stripeStatus });
   if (u.pathname === '/v1/subscriptions') return u.searchParams.has('starting_after')
@@ -41,6 +42,7 @@ describe('porta do painel', () => {
     const p = await r.json(); expect(p.clientes).toHaveLength(4);
     expect(p.clientes.find((c: { id: string; app: string }) => c.id === 'e2' && c.app === 'veio')).toMatchObject({ situacao: 'atrasado', devendo: 4900, email: 'cli@x.com', sua: false });
     expect(p.clientes.filter((c: { sua: boolean }) => c.sua)).toHaveLength(2); expect(p.avisos).toEqual([]);
+    expect(p.avaliacoes).toEqual([{ id: 'a1', app: 'veio', tipo: 'elogio', nota: 5, mensagem: 'Gostei', status: 'nova', criadoEm: '2026-12-20T00:00:00Z', nome: 'e2', whatsapp: null, email: 'cli@x.com', sua: false }]);
     expect(chamadas.filter((c) => c.metodo !== 'GET').map((c) => new URL(c.url).pathname)).toEqual(['/rest/v1/rpc/bootstrap']);
     expect(JSON.stringify(p)).not.toMatch(/sb_secret|rk_live|cus_/);
   });

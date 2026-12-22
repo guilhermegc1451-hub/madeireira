@@ -75,5 +75,5 @@ export function montarPainel(
       avisos.push({ app: a.app, texto: `Uma assinatura do ${NOME[a.app]} está ativa na Stripe, mas não está ligada a nenhuma conta do app.`, contato: a.contato });
     }
   }
-  return { clientes, vitalicios, avisos, geradoEm: agora.toISOString() };
+  return { clientes, avaliacoes: [], vitalicios, avisos, geradoEm: agora.toISOString() };
 }
