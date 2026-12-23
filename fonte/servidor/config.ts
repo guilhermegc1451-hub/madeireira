@@ -13,7 +13,8 @@ export const CONTAS_DO_DONO = ['ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f']; // BRINC
 // A conta Stripe é a mesma para tudo: é por estes códigos que cada venda vai para o app certo.
 export const PRODUTO_MENSAL: Record<string, App> = {
   prod_VqF6N26EkUjzW0: 'veio',
-  prod_VqcClW2ZIJ2lcU: 'brincaz',
+  prod_VqcClW2ZIJ2lcU: 'brincaz', // Completo
+  prod_VriTx6XzX4QOIf: 'brincaz', // Essencial
 };
 export const LINKS_VITALICIO: Record<App, string[]> = { // quando o preço mudar, somar o link novo e manter os antigos
   veio: ['plink_1Upu0II8U0H9b25BoKqtgUwV', 'plink_1UoYcpI8U0H9b25BI0a288MB'],

@@ -6,7 +6,7 @@ const BRINCAZ_URL = "https://loatbbwhpcrrcygwzkvp.supabase.co";
 const CONTAS_DO_DONO = ["ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f"];
 const PRODUTO_MENSAL = {
 	prod_VqF6N26EkUjzW0: "veio",
-	prod_VqcClW2ZIJ2lcU: "brincaz"
+	prod_VqcClW2ZIJ2lcU: "brincaz",prod_VriTx6XzX4QOIf: "brincaz"
 };
 const LINKS_VITALICIO = {
 	veio: ["plink_1Upu0II8U0H9b25BoKqtgUwV", "plink_1UoYcpI8U0H9b25BI0a288MB"],
