@@ -559,7 +559,7 @@ instalar=fazer(`instalar`,async()=>{let p=jaInstalar;if(!p)return;jaInstalar=nul
 if(!pode||!e||e.ligado&&!aberto)return null;
 let erroEl=erro&&pfE(`p`,{className:`ja-bad`,role:`alert`,style:{margin:`10px 0 0`,fontSize:13.5}},erro),bi=inst&&pfE(K,{onClick:instalar,loading:indo===`instalar`},`Instalar no celular`);
 return pfE(`section`,{className:`card`,style:{marginBottom:16}},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},e.ligado?`Avisos neste celular`:`Receba um aviso a cada cadastro`),e.ligado&&pfE(K,{size:`sm`,variant:`ghost`,onClick:fechar},`Fechar`)),
-e.ligado?pfE(`div`,{className:`row wrap`,role:`group`,"aria-label":`Escolher os avisos`},jaAVISOS.map(([k,n])=>pfE(`button`,{key:k,type:`button`,className:`chip ja-chip`,"aria-pressed":e.tipos.includes(k),disabled:!!indo,onClick:trocar(k)},n))):pfE(`p`,{className:`muted`,style:{margin:0,fontSize:14}},`Chega no celular mesmo com o app fechado. Também avisa de pagamentos, atrasos e avaliações.`),
+e.ligado?pfE(`div`,{className:`row wrap`,role:`group`,"aria-label":`Escolher os avisos`},jaAVISOS.map(([k,n])=>pfE(`button`,{key:k,type:`button`,className:`chip ja-chip`,"aria-pressed":e.tipos.includes(k),disabled:!!indo,onClick:trocar(k)},n))):pfE(`p`,{className:`muted`,style:{margin:0,fontSize:14}},`Chega no celular mesmo com o app fechado. Também avisa de pagamentos, atrasos, avaliações e pedidos de ajuda.`),
 pfE(`div`,{className:`row wrap`,style:{marginTop:14}},e.ligado?pfE(j.Fragment,null,pfE(K,{onClick:testar,loading:indo===`testar`},`Enviar teste`),bi,pfE(K,{variant:`ghost`,onClick:desligar,loading:indo===`desligar`},`Desligar`)):pfE(j.Fragment,null,pfE(K,{variant:`primary`,onClick:ativar,loading:indo===`ativar`},`Ativar notificações`),bi)),erroEl)}
 /* ---- uso do app: só quantidades e datas ---- */
 var jaPASSOS={veio:[[`materiais`,`Cadastrou material`],[`servicos`,`Cadastrou serviço`],[`clientes`,`Cadastrou cliente`],[`criados`,`Fez orçamento`],[`enviados`,`Enviou orçamento`],[`vistos`,`Cliente abriu o orçamento`],[`aprovados`,`Orçamento aprovado`]],
@@ -590,20 +590,46 @@ function jaAvaliacoes({lista:l}){let r=l.filter(a=>!a.sua),n=r.filter(a=>a.nota)
 return pfE(j.Fragment,null,pfE(`div`,{className:`stats ja-stats`,style:{gridTemplateColumns:`repeat(3,1fr)`}},pfE(rc,{label:`Nota média`,value:med===null?`—`:jaNota(med),hint:med===null?`Sem notas de clientes`:`${n.length} ${n.length===1?`nota`:`notas`}`}),pfE(rc,{label:`Novas`,value:r.filter(a=>a.status===`nova`).length}),pfE(rc,{label:`Recebidas`,value:r.length})),
 pfE(`section`,{className:`card`},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},`Avaliações e sugestões`)),
 l.length?pfE(`div`,{className:`list`},l.map(jaAval)):pfE(ic,{title:`Nenhuma avaliação por enquanto`,text:`Quando um cliente mandar um recado pelo app, ele aparece aqui.`})))}
-function jaPagina(){let[ver,setVer]=(0,j.useState)(`clientes`),[avL,setAvL]=(0,j.useState)(!1),[avA,setAvA]=(0,j.useState)(!1),[d,setD]=(0,j.useState)(jaCache),[erro,setErro]=(0,j.useState)(``),[indo,setIndo]=(0,j.useState)(!1),[app,setApp]=(0,j.useState)(`todos`),[g,setG]=(0,j.useState)(null),[b,setB]=(0,j.useState)(``),ocup=(0,j.useRef)(!1),dono=jaDono;
+/* ---- suporte do VEIO: a assistente responde primeiro; quem pede uma pessoa aparece aqui ---- */
+var jaQUEM={cliente:`Cliente`,ia:`Assistente`,dono:`Você`};
+function jaHora(d){let h=new Date(d).toLocaleTimeString(`pt-BR`,{...jaTZ,hour:`2-digit`,minute:`2-digit`}),q=jaHa(d);return q===`hoje`?h:`${q}, ${h}`}
+function jaEspera(c){return c.status===`pessoa`&&c.novas>0}
+function jaSup(acao,x){return jaPedir(`/api/suporte`,{acao,...x})}
+function jaFio({c,voltar,mudou}){let [ms,setMs]=(0,j.useState)(null),[t,setT]=(0,j.useState)(``),[erro,setErro]=(0,j.useState)(``),[indo,setIndo]=(0,j.useState)(``),cx=(0,j.useRef)(null);
+let ler=(0,j.useCallback)(async()=>{try{let d=await jaSup(`ver`,{id:c.id});setMs(d.mensagens),setErro(``)}catch(e){setErro(e.message)}},[c.id]);
+(0,j.useEffect)(()=>{ler().then(mudou);let r=setInterval(()=>{document.visibilityState===`visible`&&ler()},6e3);return()=>clearInterval(r)},[ler]);
+let ult=ms&&ms.length?ms[ms.length-1].id:0;(0,j.useEffect)(()=>{let e=cx.current;e&&(e.scrollTop=e.scrollHeight)},[ult]);
+let fazer=(n,f)=>async()=>{if(indo)return;setIndo(n),setErro(``);try{await f()}catch(e){setErro(e.message)}finally{setIndo(``)}};
+let mandar=fazer(`mandar`,async()=>{let v=t.trim();if(!v)return;await jaSup(`responder`,{id:c.id,texto:v}),setT(``),await ler(),mudou()}),
+encerrar=fazer(`encerrar`,async()=>{await jaSup(`encerrar`,{id:c.id}),mudou(),voltar(),D.success(`Conversa encerrada`)});
+let z=jaContato({...c,app:`veio`},`Olá! Aqui é o Guilherme, do VEIO. Vi sua mensagem na Ajuda do app. `);
+return pfE(`section`,{className:`card`},pfE(`div`,{className:`section-head`},pfE(`div`,{style:{minWidth:0}},pfE(`h2`,{className:`section-title`,style:{overflowWrap:`anywhere`}},c.nome),pfE(`div`,{className:`meta`,style:{overflowWrap:`anywhere`}},c.email)),pfE(K,{size:`sm`,variant:`ghost`,onClick:voltar},`Voltar`)),
+pfE(`div`,{className:`ja-fio`,ref:cx,role:`log`,"aria-label":`Conversa`,tabIndex:0},ms===null?pfE(`p`,{className:`muted`},erro?``:`Abrindo…`):ms.map(m=>m.autor===`sistema`?pfE(`p`,{key:m.id,className:`ja-fio-nota`},m.texto===`Chamei o Guilherme. A resposta dele aparece aqui.`?`Pediu uma pessoa`:m.texto):pfE(`div`,{key:m.id,className:`ja-fala ${m.autor}`},pfE(`small`,null,`${jaQUEM[m.autor]} · ${jaHora(m.criado_em)}`),pfE(`p`,null,m.texto)))),
+erro&&pfE(`p`,{className:`ja-bad`,role:`alert`,style:{margin:`0 0 10px`,fontSize:13.5}},erro),
+pfE(`textarea`,{className:`input ja-resposta`,rows:3,maxLength:2e3,value:t,onChange:e=>setT(e.target.value),placeholder:`Escreva sua resposta`,"aria-label":`Sua resposta`}),
+pfE(`p`,{className:`muted`,style:{margin:`8px 0 12px`,fontSize:13}},`A resposta aparece na Ajuda do VEIO. Depois que você responde, a assistente para de falar nesta conversa.`),
+pfE(`div`,{className:`row wrap`},pfE(K,{variant:`primary`,onClick:mandar,loading:indo===`mandar`,disabled:!t.trim()},`Responder`),z&&pfE(`a`,{className:`btn`,style:{textDecoration:`none`},href:z[0],target:`_blank`,rel:`noopener noreferrer`},z[1]),c.status!==`resolvida`&&pfE(K,{variant:`ghost`,onClick:encerrar,loading:indo===`encerrar`},`Encerrar`)))}
+function jaSuporte({lista:l,erro,mudou}){let [id,setId]=(0,j.useState)(null),c=l&&l.find(x=>x.id===id);
+if(c)return pfE(jaFio,{key:c.id,c,mudou,voltar:()=>setId(null)});
+return pfE(`section`,{className:`card`},pfE(`div`,{className:`section-head`},pfE(`h2`,{className:`section-title`},`Pedidos de ajuda do VEIO`)),erro&&pfE(`p`,{className:`ja-bad`,role:`alert`},erro),
+l===null?!erro&&pfE(`p`,{className:`muted`},`Buscando as conversas…`):l.length?pfE(`div`,{className:`list`},l.map(x=>{let e=jaEspera(x),s=e?[`Esperando você`,`bad`]:x.status===`pessoa`?[`Respondida`,`good`]:x.status===`ia`?[`Com a assistente`,`neutral`]:[`Encerrada`,`muted`];
+return pfE(`div`,{key:x.id,className:`list-row ja-linha`},pfE(`button`,{type:`button`,className:`ja-info ja-abrir`,onClick:()=>setId(x.id)},pfE(`span`,{className:`ja-nome`},pfE(`strong`,null,x.nome),pfE(ac,{tone:s[1]},s[0])),
+x.ultima&&pfE(`span`,{className:`ja-previa`},`${jaQUEM[x.ultima.autor]}: ${x.ultima.texto}`),pfE(`span`,{className:`muted`,style:{fontSize:13}},jaHora(x.atualizado_em))))})):pfE(ic,{title:`Ninguém pediu ajuda por enquanto`,text:`Quando alguém usar a Ajuda do VEIO, a conversa aparece aqui.`}))}
+function jaPagina(){let[ver,setVer]=(0,j.useState)(`clientes`),[sup,setSup]=(0,j.useState)(null),[supErro,setSupErro]=(0,j.useState)(``),esperaAntes=(0,j.useRef)(0),[avL,setAvL]=(0,j.useState)(!1),[avA,setAvA]=(0,j.useState)(!1),[d,setD]=(0,j.useState)(jaCache),[erro,setErro]=(0,j.useState)(``),[indo,setIndo]=(0,j.useState)(!1),[app,setApp]=(0,j.useState)(`todos`),[g,setG]=(0,j.useState)(null),[b,setB]=(0,j.useState)(``),ocup=(0,j.useRef)(!1),dono=jaDono;
 let ir=(0,j.useCallback)(async()=>{if(ocup.current)return;ocup.current=!0,setIndo(!0),setErro(``);try{jaCache=await jaBuscar(),setD(jaCache)}catch(e){setErro(e.message)}finally{ocup.current=!1,setIndo(!1)}},[]);
-(0,j.useEffect)(()=>{if(!dono)return;ir();let v=()=>{document.visibilityState===`visible`&&ir()};return document.addEventListener(`visibilitychange`,v),()=>document.removeEventListener(`visibilitychange`,v)},[dono,ir]);
+let verSup=(0,j.useCallback)(async()=>{try{let {conversas:c}=await jaSup(`listar`),n=c.filter(jaEspera).length;setSup(c),setSupErro(``);n>esperaAntes.current&&setVer(`suporte`);esperaAntes.current=n}catch(e){setSupErro(e.message)}},[]);
+(0,j.useEffect)(()=>{if(!dono)return;ir(),verSup();let v=()=>{document.visibilityState===`visible`&&(ir(),verSup())},r=setInterval(()=>{document.visibilityState===`visible`&&verSup()},3e4);return document.addEventListener(`visibilitychange`,v),()=>{clearInterval(r),document.removeEventListener(`visibilitychange`,v)}},[dono,ir,verSup]);
 if(!dono)return pfE(ic,{title:`Página restrita`,text:`Só o Proprietário vê esta parte.`});
 let topo=pfE(nc,{title:`Meus Apps`,subtitle:d?`Clientes do VEIO e do BRINCAZ · atualizado às ${new Date(d.geradoEm).toLocaleTimeString(`pt-BR`,{...jaTZ,hour:`2-digit`,minute:`2-digit`})}`:`Clientes do VEIO e do BRINCAZ.`,actions:pfE(j.Fragment,null,avL&&pfE(K,{"aria-expanded":avA,onClick:()=>setAvA(!avA)},`Avisos no celular`),pfE(K,{loading:indo,onClick:ir},`Atualizar`))}),
 aviso=erro&&pfE(`div`,{className:`card ja-erro`,role:`alert`},erro,d&&` Os números abaixo são da última atualização.`);
 if(!d)return pfE(j.Fragment,null,topo,aviso||pfE(`div`,{className:`card muted`},`Buscando seus clientes…`));
 let reais=d.clientes.filter(c=>!c.sua&&(app===`todos`||c.app===app)),n=s=>reais.filter(c=>c.situacao===s).length,dev=reais.reduce((t,c)=>t+c.devendo,0),mes=reais.reduce((t,c)=>t+(c.situacao===`ativo`&&c.mensalidade||0),0),vit=app===`todos`?d.vitalicios.veio+d.vitalicios.brincaz:d.vitalicios[app],av=d.avisos.filter(a=>app===`todos`||a.app===app),q=jaLimpo(b.trim()),
 l=reais.filter(c=>(!g||c.situacao===g)&&(!q||jaLimpo(`${c.nome} ${c.cidade||``} ${c.email||``}`).includes(q))).sort((x,y)=>jaPESO[x.situacao]-jaPESO[y.situacao]||y.criadoEm.localeCompare(x.criadoEm));
-let avs=(d.avaliacoes||[]).filter(a=>app===`todos`||a.app===app),nov=avs.filter(a=>!a.sua&&a.status===`nova`).length;
+let avs=(d.avaliacoes||[]).filter(a=>app===`todos`||a.app===app),nov=avs.filter(a=>!a.sua&&a.status===`nova`).length,esp=(sup||[]).filter(jaEspera).length;
 return pfE(j.Fragment,null,topo,aviso,pfE(jaAvisos,{aberto:avA,fechar:()=>setAvA(!1),avisar:setAvL}),
 pfE(`div`,{style:{marginBottom:16}},pfE(sc,{value:app,onChange:setApp,label:`Escolher app`,options:[{value:`todos`,label:`Todos`},{value:`veio`,label:`VEIO`},{value:`brincaz`,label:`BRINCAZ`}]})),
-pfE(`div`,{style:{marginBottom:16}},pfE(sc,{value:ver,onChange:setVer,label:`Escolher o que ver`,options:[{value:`clientes`,label:`Clientes`},{value:`avaliacoes`,label:nov?`Avaliações (${nov} ${nov===1?`nova`:`novas`})`:`Avaliações`}]})),
-ver===`avaliacoes`?pfE(jaAvaliacoes,{lista:avs}):pfE(j.Fragment,null,
+pfE(`div`,{style:{marginBottom:16}},pfE(sc,{value:ver,onChange:setVer,label:`Escolher o que ver`,options:[{value:`clientes`,label:`Clientes`},{value:`avaliacoes`,label:nov?`Avaliações (${nov})`:`Avaliações`},{value:`suporte`,label:esp?`Suporte (${esp})`:`Suporte`}]})),
+ver===`suporte`?pfE(jaSuporte,{lista:sup,erro:supErro,mudou:verSup}):ver===`avaliacoes`?pfE(jaAvaliacoes,{lista:avs}):pfE(j.Fragment,null,
 pfE(`div`,{className:`stats ja-stats`,role:`group`,"aria-label":`Filtrar por situação`},jaGRUPOS.map(([k,nome])=>pfE(`button`,{key:k,type:`button`,className:`stat ${k===`atrasado`&&n(k)?`ja-tem`:``}`,"aria-pressed":g===k,onClick:()=>setG(g===k?null:k)},pfE(`span`,{className:`stat-label`},nome),pfE(`span`,{className:`stat-value`},n(k)),pfE(`span`,{className:`stat-hint`},k===`atrasado`?n(k)?`${pfR(dev)} em aberto`:`Ninguém devendo`:`\u00a0`)))),
 reais.some(c=>c.uso)&&pfE(`div`,{className:`stats ja-stats`},pfE(rc,{label:app===`veio`?`Fizeram orçamento`:app===`brincaz`?`Tiveram reserva`:`Usaram de verdade`,value:`${reais.filter(c=>jaEtapa(c)===`usou`).length} de ${reais.length}`,hint:app===`todos`?`Orçamento ou reserva`:null}),pfE(rc,{label:`Só criaram a conta`,value:`${reais.filter(c=>jaEtapa(c)===`parou`).length} de ${reais.length}`,hint:app===`todos`?`Não cadastraram nada`:null})),
 pfE(`div`,{className:`stats ja-stats`},pfE(rc,{label:`Mensalidades por mês`,value:pfR(mes)}),pfE(rc,{label:`Vitalícios, total vendido`,value:pfR(vit)})),
@@ -680,6 +706,13 @@ a.ja-falar{order:4}
 .ja-nome{display:flex;gap:8px;align-items:center}.ja-nome strong{font-weight:600;overflow-wrap:anywhere;min-width:0}.ja-nome .badge{flex:none}
 a.ja-falar{text-decoration:none}
 @media (max-width:640px){a.ja-falar{flex:1 1 100%;height:44px}}
+.ja-previa{font-size:14px;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ja-fio{display:flex;flex-direction:column;gap:10px;max-height:min(50vh,460px);overflow-y:auto;overscroll-behavior:contain;margin-bottom:14px;padding:2px}
+.ja-fala{max-width:88%;padding:10px 13px;border-radius:14px;background:rgba(var(--tint),.06);align-self:flex-start}.ja-fala.dono{align-self:flex-end;background:rgba(var(--tint),.14)}
+.ja-fala.ia{border:1px dashed rgba(var(--tint),.25);background:none}
+.ja-fala p{margin:2px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.ja-fala small{font-size:12px;color:var(--text-2)}
+.ja-fio-nota{margin:2px auto;font-size:12.5px;color:var(--muted);text-align:center}
+.ja-resposta{height:auto;min-height:84px;padding:11px 13px;resize:vertical;line-height:1.45;font-size:16px}
 .qg-marca{display:block;height:24px;width:auto;flex:none}
 .sidebar .brand,.auth-shell .brand{color:var(--text)}
 .sidebar .brand-name{display:flex}

@@ -1,7 +1,7 @@
 // O que cada notificação diz. Sem rede: só texto.
 import type { App } from './tipos.js';
 
-export type Tipo = 'cadastro' | 'pagamento' | 'atraso' | 'avaliacao';
+export type Tipo = 'cadastro' | 'pagamento' | 'atraso' | 'avaliacao' | 'suporte';
 export interface Mensagem { titulo: string; texto: string; marca: string; app?: App }
 export interface Pendente { id: number; tipo: Tipo; conta: string; detalhe: string | null; nome: string | null; sua: boolean }
 /** Quantos já se cadastraram e quantos já usaram, sem as contas do dono. */
@@ -22,6 +22,7 @@ export function redigir(app: App, p: Pendente, placar: Placar | null): Mensagem 
     const oque = ({ elogio: 'um elogio', sugestao: 'uma sugestão', problema: 'um problema' } as Record<string, string>)[p.detalhe ?? ''] ?? 'um recado';
     return { ...base, titulo: `${quem} mandou ${oque} no ${site}`, texto: 'Toque para ler em Avaliações' };
   }
+  if (p.tipo === 'suporte') return { ...base, titulo: `${quem} pediu ajuda no ${site}`, texto: 'Toque para responder em Suporte' };
   const usou = app === 'veio' ? 'orçamento' : 'reserva';
   const conta = placar && placar.total > 0
     ? `É o ${placar.total}º cadastro${placar.usaram > 0 ? `, e ${placar.usaram} já ${placar.usaram === 1 ? 'fez' : 'fizeram'} ${usou}` : ''}` : 'Acabou de criar uma conta';

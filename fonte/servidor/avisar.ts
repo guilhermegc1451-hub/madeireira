@@ -27,7 +27,7 @@ export async function GET(): Promise<Response> {
     const k = aparelhos.length ? await chavesDeEnvio() : null;
     /** true quando não há mais o que fazer com o aviso. */
     const mandar = async (tipo: Tipo, m: Mensagem) => {
-      const alvo = aparelhos.filter((a) => a.tipos.includes(tipo));
+      const alvo = aparelhos.filter((a) => tipo === 'suporte' || a.tipos.includes(tipo)); // pedido de ajuda sempre avisa
       const r = await Promise.all(alvo.map((a) => enviar(a, m, k!)));
       for (const [i, x] of r.entries()) if (x === 'sumiu') {
         aparelhos = aparelhos.filter((a) => a !== alvo[i]);
@@ -39,7 +39,7 @@ export async function GET(): Promise<Response> {
     await Promise.all((['veio', 'brincaz'] as const).map(async (app) => {
       const pendentes = await rpc<Pendente[]>(app, 'painel_avisos_pegar'), feitos: number[] = [];
       const placar = pendentes.some((p) => p.tipo === 'cadastro' && !p.sua) ? await contar(app) : null;
-      for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || (await mandar(p.tipo, redigir(app, p, placar)))) feitos.push(p.id);
+      for (const p of pendentes) if ((p.tipo !== 'suporte' && (p.sua || CONTAS_DO_DONO.includes(p.conta))) || (await mandar(p.tipo, redigir(app, p, placar)))) feitos.push(p.id);
       if (feitos.length) await rpc(app, 'painel_avisos_feito', { p_ids: feitos });
     }));
 

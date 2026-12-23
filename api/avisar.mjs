@@ -6670,6 +6670,11 @@ function redigir(app, p, placar) {
 			texto: "Toque para ler em Avaliações"
 		};
 	}
+	if (p.tipo === "suporte") return {
+		...base,
+		titulo: `${quem} pediu ajuda no ${site}`,
+		texto: "Toque para responder em Suporte"
+	};
 	const usou = app === "veio" ? "orçamento" : "reserva";
 	const conta = placar && placar.total > 0 ? `É o ${placar.total}º cadastro${placar.usaram > 0 ? `, e ${placar.usaram} já ${placar.usaram === 1 ? "fez" : "fizeram"} ${usou}` : ""}` : "Acabou de criar uma conta";
 	if (!semNome(p.nome)) return {
@@ -6712,7 +6717,7 @@ async function GET() {
 		const k = aparelhos.length ? await chavesDeEnvio() : null;
 		/** true quando não há mais o que fazer com o aviso. */
 		const mandar = async (tipo, m) => {
-			const alvo = aparelhos.filter((a) => a.tipos.includes(tipo));
+			const alvo = aparelhos.filter((a) => tipo === "suporte" || a.tipos.includes(tipo));
 			const r = await Promise.all(alvo.map((a) => enviar(a, m, k)));
 			for (const [i, x] of r.entries()) if (x === "sumiu") {
 				aparelhos = aparelhos.filter((a) => a !== alvo[i]);
@@ -6723,7 +6728,7 @@ async function GET() {
 		await Promise.all(["veio", "brincaz"].map(async (app) => {
 			const pendentes = await rpc(app, "painel_avisos_pegar"), feitos = [];
 			const placar = pendentes.some((p) => p.tipo === "cadastro" && !p.sua) ? await contar(app) : null;
-			for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || await mandar(p.tipo, redigir(app, p, placar))) feitos.push(p.id);
+			for (const p of pendentes) if (p.tipo !== "suporte" && (p.sua || CONTAS_DO_DONO.includes(p.conta)) || await mandar(p.tipo, redigir(app, p, placar))) feitos.push(p.id);
 			if (feitos.length) await rpc(app, "painel_avisos_feito", { p_ids: feitos });
 		}));
 		const stripe = process.env.STRIPE_CHAVE_LEITURA?.trim() ?? "";

@@ -58,6 +58,7 @@ describe('envio', () => {
   });
   it('conta do dono não avisa', async () => { filas.veio = [aviso({ sua: true })]; filas.brincaz = [aviso({ id: 2, conta: 'ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f' })]; await avisar(); expect(enviados).toHaveLength(0); expect(feitos().sort()).toEqual([1, 2]); });
   it('respeita o que foi desligado', async () => { filas.veio = [aviso({ tipo: 'avaliacao', detalhe: 'elogio' })]; await avisar(); expect(enviados).toHaveLength(0); expect(feitos()).toEqual([1]); });
+  it('pedido de ajuda avisa sempre, até o da conta do dono', async () => { aparelhos = [celular({ tipos: [] })]; filas.veio = [aviso({ tipo: 'suporte', sua: true })]; await avisar(); expect(enviados.map((e) => abrir(e.corpo).titulo)).toEqual(['Marmoraria São José pediu ajuda no VEIO']); expect(feitos()).toEqual([1]); });
   it('se falhar, fica na fila para tentar de novo', async () => { statusPush = 500; filas.veio = [aviso()]; await avisar(); expect(feitos()).toEqual([]); });
   it('celular que desinstalou sai da lista', async () => { statusPush = 410; filas.veio = [aviso()]; await avisar(); expect(rpcs.some((r) => r.f === 'painel_aparelho_remover')).toBe(true); expect(feitos()).toEqual([1]); });
   it('atraso avisa com o valor', async () => { vez = true; await avisar(); expect(enviados.map((e) => abrir(e.corpo).texto.replace(/\s/g, ' '))).toEqual(['R$ 49,00 em aberto']); });
