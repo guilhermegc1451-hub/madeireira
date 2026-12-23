@@ -2,18 +2,21 @@
 // O toque não traz nem devolve dados: só manda esvaziar a fila. Por isso não precisa de senha e não serve para enviar mensagem falsa.
 import { CONTAS_DO_DONO } from './config.js';
 import { coletar } from './coletar.js';
-import { chaveDo, chavesDeEnvio, enviar, rpc, type Aparelho, type Mensagem, type Tipo } from './push.js';
+import { chaveDo, chavesDeEnvio, enviar, rpc, type Aparelho } from './push.js';
+import { NOME, quemE, redigir, type Mensagem, type Pendente, type Placar, type Tipo } from './textos.js';
 import type { App } from './tipos.js';
 
-const NOME: Record<App, string> = { veio: 'VEIO', brincaz: 'BRINCAZ' };
-interface Pendente { id: number; tipo: Tipo; conta: string; detalhe: string | null; nome: string | null; sua: boolean }
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function redigir(app: App, p: Pendente): Mensagem {
-  const quem = p.nome ?? 'Um cliente', marca = `${app}-${p.id}`;
-  if (p.tipo === 'pagamento') return { titulo: `Pagamento no ${NOME[app]}`, texto: `${quem} ${p.detalhe === 'vitalicio' ? 'comprou o Vitalício' : 'assinou o Mensal'}`, marca };
-  if (p.tipo === 'avaliacao') return { titulo: `Recado no ${NOME[app]}`, texto: `${quem} mandou ${({ elogio: 'um elogio', sugestao: 'uma sugestão', problema: 'um problema' } as Record<string, string>)[p.detalhe ?? ''] ?? 'uma mensagem'}`, marca };
-  return { titulo: `Novo cadastro no ${NOME[app]}`, texto: `${quem} acabou de criar uma conta`, marca };
+/** Se a contagem falhar, o aviso sai sem ela. */
+async function contar(app: App): Promise<Placar | null> {
+  try {
+    const [contas, usos] = await Promise.all([
+      rpc<{ id: string; sua: boolean }[]>(app, 'painel_contas'), rpc<{ conta: string; itens: Record<string, number> }[]>(app, 'painel_uso'),
+    ]);
+    const clientes = new Set(contas.filter((c) => !c.sua && !CONTAS_DO_DONO.includes(c.id)).map((c) => c.id));
+    return { total: clientes.size, usaram: usos.filter((u) => clientes.has(u.conta) && u.itens.criados > 0).length };
+  } catch { return null; }
 }
 
 export async function GET(): Promise<Response> {
@@ -35,7 +38,8 @@ export async function GET(): Promise<Response> {
 
     await Promise.all((['veio', 'brincaz'] as const).map(async (app) => {
       const pendentes = await rpc<Pendente[]>(app, 'painel_avisos_pegar'), feitos: number[] = [];
-      for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || (await mandar(p.tipo, redigir(app, p)))) feitos.push(p.id);
+      const placar = pendentes.some((p) => p.tipo === 'cadastro' && !p.sua) ? await contar(app) : null;
+      for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || (await mandar(p.tipo, redigir(app, p, placar)))) feitos.push(p.id);
       if (feitos.length) await rpc(app, 'painel_avisos_feito', { p_ids: feitos });
     }));
 
@@ -45,7 +49,7 @@ export async function GET(): Promise<Response> {
       const atrasados = new Map(clientes.filter((c) => c.situacao === 'atrasado' && !c.sua).map((c) => [`${c.app}:${c.id}:${c.venceuEm ?? ''}`, c]));
       for (const chave of atrasados.size ? await rpc<string[]>('veio', 'painel_atraso_novos', { p_chaves: [...atrasados.keys()] }) : []) {
         const c = atrasados.get(chave)!;
-        await mandar('atraso', { titulo: `Mensalidade atrasada no ${NOME[c.app]}`, texto: `${c.nome}: ${reais(c.devendo)} em aberto`, marca: chave });
+        await mandar('atraso', { titulo: `${quemE(c.nome)} está com o ${NOME[c.app]} atrasado`, texto: `${reais(c.devendo)} em aberto`, marca: chave, app: c.app });
       }
     }
   } catch (e) { console.error('avisar falhou', e instanceof Error ? e.message : 'erro'); }

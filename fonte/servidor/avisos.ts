@@ -30,7 +30,7 @@ async function atender(req: Request): Promise<Response> {
     const a = (await rpc<Aparelho[]>('veio', 'painel_aparelhos')).find((x) => x.endpoint === endpoint);
     if (p.acao === 'estado') return responder(200, { ligado: Boolean(a), tipos: a?.tipos ?? [] });
     if (p.acao === 'testar' && a) {
-      const r = await enviar(a, { titulo: 'Notificações ligadas', texto: 'É assim que você vai ficar sabendo de cada cadastro.', marca: 'teste' }, await chavesDeEnvio());
+      const r = await enviar(a, { titulo: 'Teste: os avisos estão funcionando', texto: 'A logo ao lado mostra de qual site veio', marca: 'teste', app: 'veio' }, await chavesDeEnvio());
       return r === 'ok' ? responder(200, { ok: true }) : responder(502, { erro: 'Não consegui enviar o teste. Desligue e ative de novo.' });
     }
     return responder(400, { erro: 'Ative as notificações primeiro.' });

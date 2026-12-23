@@ -8,9 +8,9 @@ const PRODUTO_MENSAL = {
 	prod_VqF6N26EkUjzW0: "veio",
 	prod_VqcClW2ZIJ2lcU: "brincaz"
 };
-const LINK_VITALICIO = {
-	veio: "plink_1UoYcpI8U0H9b25BI0a288MB",
-	brincaz: "plink_1UouyYI8U0H9b25BY7VSqXuJ"
+const LINKS_VITALICIO = {
+	veio: ["plink_1UoYcpI8U0H9b25BI0a288MB"],
+	brincaz: ["plink_1UpoRrI8U0H9b25B1kKJLgVb", "plink_1UouyYI8U0H9b25BY7VSqXuJ"]
 };
 // fonte/servidor/regras.ts
 const EM_DIA = ["active", "trialing"];
@@ -267,11 +267,11 @@ async function faturasAbertas(chave) {
 	}));
 }
 async function vendasVitalicias(chave, app) {
-	return (await listaStripe(chave, "checkout/sessions", [
-		["payment_link", LINK_VITALICIO[app]],
+	return (await Promise.all(LINKS_VITALICIO[app].map((link) => listaStripe(chave, "checkout/sessions", [
+		["payment_link", link],
 		["status", "complete"],
 		["expand[]", "data.payment_intent.latest_charge"]
-	])).filter((x) => x.payment_status === "paid").map((x) => ({
+	])))).flat().filter((x) => x.payment_status === "paid").map((x) => ({
 		app,
 		conta: x.client_reference_id ?? null,
 		contato: x.customer_details?.email ?? null,

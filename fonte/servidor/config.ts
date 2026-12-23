@@ -15,7 +15,7 @@ export const PRODUTO_MENSAL: Record<string, App> = {
   prod_VqF6N26EkUjzW0: 'veio',
   prod_VqcClW2ZIJ2lcU: 'brincaz',
 };
-export const LINK_VITALICIO: Record<App, string> = {
-  veio: 'plink_1UoYcpI8U0H9b25BI0a288MB',
-  brincaz: 'plink_1UouyYI8U0H9b25BY7VSqXuJ',
+export const LINKS_VITALICIO: Record<App, string[]> = { // quando o preço mudar, somar o link novo e manter os antigos
+  veio: ['plink_1UoYcpI8U0H9b25BI0a288MB'],
+  brincaz: ['plink_1UpoRrI8U0H9b25B1kKJLgVb', 'plink_1UouyYI8U0H9b25BY7VSqXuJ'],
 };

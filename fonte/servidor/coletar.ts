@@ -1,5 +1,5 @@
 // Lê os dois bancos e a Stripe. Este arquivo só faz GET: nada é cobrado, cancelado ou alterado.
-import { BRINCAZ_URL, CONTAS_DO_DONO, LINK_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
+import { BRINCAZ_URL, CONTAS_DO_DONO, LINKS_VITALICIO, PRODUTO_MENSAL, VEIO_URL } from './config.js';
 import { montarPainel } from './regras.js';
 import type { App, AssinaturaBruta, Avaliacao, ContaBruta, FaturaAberta, Painel, Uso, VendaVitalicia } from './tipos.js';
 
@@ -89,10 +89,10 @@ async function faturasAbertas(chave: string): Promise<FaturaAberta[]> {
 }
 
 async function vendasVitalicias(chave: string, app: App): Promise<VendaVitalicia[]> {
-  const s = await listaStripe(chave, 'checkout/sessions', [
-    ['payment_link', LINK_VITALICIO[app]], ['status', 'complete'], ['expand[]', 'data.payment_intent.latest_charge'],
-  ]);
-  return s.filter((x) => x.payment_status === 'paid').map((x) => ({
+  const partes = await Promise.all(LINKS_VITALICIO[app].map((link) => listaStripe(chave, 'checkout/sessions', [
+    ['payment_link', link], ['status', 'complete'], ['expand[]', 'data.payment_intent.latest_charge'],
+  ])));
+  return partes.flat().filter((x) => x.payment_status === 'paid').map((x) => ({
     app, conta: x.client_reference_id ?? null, contato: x.customer_details?.email ?? null,
     pago: x.amount_total ?? 0, reembolsado: x.payment_intent?.latest_charge?.amount_refunded ?? 0,
   }));

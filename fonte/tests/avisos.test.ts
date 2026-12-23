@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'node:crypto';
 import { GET as avisar } from '../servidor/avisar.js';
+import { redigir, type Pendente } from '../servidor/textos.js';
 import { POST as avisos } from '../servidor/avisos.js';
 
 const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
@@ -39,8 +40,8 @@ beforeEach(() => {
     if (f === 'painel_avisos_pegar') return Response.json(filas[app] ?? []);
     if (f === 'painel_atraso_vez') return Response.json(vez);
     if (f === 'painel_atraso_novos') return Response.json(b.p_chaves);
-    if (f === 'painel_contas') return Response.json(app === 'veio' ? [{ id: 'e1', nome: 'Loja X', plano: 'mensal', stripe_customer_id: 'c1', stripe_subscription_id: 's1', criado_em: '2026-12-01T00:00:00Z', sua: false }] : []);
-    if (f === 'painel_uso') return Response.json([]);
+    if (f === 'painel_contas') return Response.json(app === 'veio' ? [{ id: 'e1', nome: 'Loja X', plano: 'mensal', stripe_customer_id: 'c1', stripe_subscription_id: 's1', criado_em: '2026-12-01T00:00:00Z', sua: false }, { id: 'dono', nome: 'Dono', plano: 'teste', criado_em: '2026-12-01T00:00:00Z', sua: true }] : []);
+    if (f === 'painel_uso') return Response.json(app === 'veio' ? [{ conta: 'e1', itens: { criados: 2 } }, { conta: 'dono', itens: { criados: 9 } }] : []);
     if (f === 'painel_avaliacoes') return Response.json([]);
     return new Response(null, { status: 204 });
   });
@@ -53,14 +54,26 @@ describe('envio', () => {
   it('cadastro chega criptografado e o celular consegue ler', async () => {
     filas.veio = [aviso()]; const r = await avisar(); expect(r.status).toBe(204); expect(await r.text()).toBe('');
     expect(enviados).toHaveLength(1); expect(enviados[0].corpo.includes('Marmoraria')).toBe(false); expect(enviados[0].h.get('authorization')).toMatch(/^vapid t=/);
-    expect(abrir(enviados[0].corpo)).toEqual({ titulo: 'Novo cadastro no VEIO', texto: 'Marmoraria São José acabou de criar uma conta', marca: 'veio-1' }); expect(feitos()).toEqual([1]);
+    expect(abrir(enviados[0].corpo)).toEqual({ titulo: 'Marmoraria São José se cadastrou no VEIO', texto: 'É o 1º cadastro, e 1 já fez orçamento', marca: 'veio-1', app: 'veio' }); expect(feitos()).toEqual([1]);
   });
   it('conta do dono não avisa', async () => { filas.veio = [aviso({ sua: true })]; filas.brincaz = [aviso({ id: 2, conta: 'ea7b8bb0-ba4a-4bce-81b6-722c7c4c2a1f' })]; await avisar(); expect(enviados).toHaveLength(0); expect(feitos().sort()).toEqual([1, 2]); });
   it('respeita o que foi desligado', async () => { filas.veio = [aviso({ tipo: 'avaliacao', detalhe: 'elogio' })]; await avisar(); expect(enviados).toHaveLength(0); expect(feitos()).toEqual([1]); });
   it('se falhar, fica na fila para tentar de novo', async () => { statusPush = 500; filas.veio = [aviso()]; await avisar(); expect(feitos()).toEqual([]); });
   it('celular que desinstalou sai da lista', async () => { statusPush = 410; filas.veio = [aviso()]; await avisar(); expect(rpcs.some((r) => r.f === 'painel_aparelho_remover')).toBe(true); expect(feitos()).toEqual([1]); });
-  it('atraso avisa com o valor', async () => { vez = true; await avisar(); expect(enviados.map((e) => abrir(e.corpo).texto.replace(/\s/g, ' '))).toEqual(['Loja X: R$ 49,00 em aberto']); });
+  it('atraso avisa com o valor', async () => { vez = true; await avisar(); expect(enviados.map((e) => abrir(e.corpo).texto.replace(/\s/g, ' '))).toEqual(['R$ 49,00 em aberto']); });
   it('sem ser a vez, não consulta a Stripe', async () => { await avisar(); expect(rpcs.some((r) => r.f === 'painel_contas')).toBe(false); });
+});
+describe('textos', () => {
+  const t = (app: 'veio' | 'brincaz', x: object, pl = { total: 16, usaram: 7 }) => { const m = redigir(app, aviso(x) as Pendente, pl); return `${m.titulo} | ${m.texto}`; };
+  it.each([
+    ['veio', {}, 'Marmoraria São José se cadastrou no VEIO | É o 16º cadastro, e 7 já fizeram orçamento'],
+    ['brincaz', { nome: 'Festa Boa' }, 'Festa Boa se cadastrou no BRINCAZ | É o 16º cadastro, e 7 já fizeram reserva'],
+    ['veio', { nome: 'x@y.com' }, 'Novo cadastro no VEIO | x@y.com · é o 16º cadastro, e 7 já fizeram orçamento'],
+    ['veio', { nome: 'Minha empresa' }, 'Novo cadastro no VEIO | Ainda sem nome · é o 16º cadastro, e 7 já fizeram orçamento'],
+    ['brincaz', { tipo: 'pagamento', detalhe: 'vitalicio' }, 'Marmoraria São José comprou o Vitalício do BRINCAZ | Pagamento confirmado'],
+    ['veio', { tipo: 'avaliacao', detalhe: 'sugestao', nome: null }, 'Um cliente mandou uma sugestão no VEIO | Toque para ler em Avaliações'],
+  ] as const)('%s %o', (app, x, e) => expect(t(app, x)).toBe(e));
+  it('sem a contagem, o aviso sai mesmo assim', () => expect(redigir('veio', aviso() as Pendente, null).texto).toBe('Acabou de criar uma conta'));
 });
 describe('ajustes', () => {
   it('sem login ou sem ser Proprietário, recusa', async () => { expect((await pedir({ acao: 'salvar' }, {})).status).toBe(401); papel = 'admin'; expect((await pedir({ acao: 'salvar', ...celular() })).status).toBe(403); expect(rpcs).toEqual([]); });

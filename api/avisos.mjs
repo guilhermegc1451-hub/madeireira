@@ -6439,9 +6439,10 @@ async function atender(req) {
 			tipos: a?.tipos ?? []
 		});
 		if (p.acao === "testar" && a) return await enviar(a, {
-			titulo: "Notificações ligadas",
-			texto: "É assim que você vai ficar sabendo de cada cadastro.",
-			marca: "teste"
+			titulo: "Teste: os avisos estão funcionando",
+			texto: "A logo ao lado mostra de qual site veio",
+			marca: "teste",
+			app: "veio"
 		}, await chavesDeEnvio()) === "ok" ? responder(200, { ok: true }) : responder(502, { erro: "Não consegui enviar o teste. Desligue e ative de novo." });
 		return responder(400, { erro: "Ative as notificações primeiro." });
 	} catch (e) {

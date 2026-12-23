@@ -2,12 +2,11 @@
 import * as webpush from 'web-push';
 import { BRINCAZ_URL, VEIO_URL } from './config.js';
 import { FalhaDeLeitura, cabSupabase } from './coletar.js';
+import type { Mensagem, Tipo } from './textos.js';
 import type { App } from './tipos.js';
 
-export const TIPOS = ['cadastro', 'pagamento', 'atraso', 'avaliacao'] as const;
-export type Tipo = (typeof TIPOS)[number];
+export const TIPOS: Tipo[] = ['cadastro', 'pagamento', 'atraso', 'avaliacao'];
 export interface Aparelho { endpoint: string; p256dh: string; auth: string; tipos: string[] }
-export interface Mensagem { titulo: string; texto: string; marca: string }
 
 export const chaveDo = (app: App) => process.env[app === 'veio' ? 'VEIO_CHAVE_SECRETA' : 'BRINCAZ_CHAVE_SECRETA']?.trim() ?? '';
 

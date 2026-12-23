@@ -41,9 +41,9 @@ const PRODUTO_MENSAL = {
 	prod_VqF6N26EkUjzW0: "veio",
 	prod_VqcClW2ZIJ2lcU: "brincaz"
 };
-const LINK_VITALICIO = {
-	veio: "plink_1UoYcpI8U0H9b25BI0a288MB",
-	brincaz: "plink_1UouyYI8U0H9b25BY7VSqXuJ"
+const LINKS_VITALICIO = {
+	veio: ["plink_1UoYcpI8U0H9b25BI0a288MB"],
+	brincaz: ["plink_1UpoRrI8U0H9b25B1kKJLgVb", "plink_1UouyYI8U0H9b25BY7VSqXuJ"]
 };
 // fonte/servidor/regras.ts
 const EM_DIA = ["active", "trialing"];
@@ -300,11 +300,11 @@ async function faturasAbertas(chave) {
 	}));
 }
 async function vendasVitalicias(chave, app) {
-	return (await listaStripe(chave, "checkout/sessions", [
-		["payment_link", LINK_VITALICIO[app]],
+	return (await Promise.all(LINKS_VITALICIO[app].map((link) => listaStripe(chave, "checkout/sessions", [
+		["payment_link", link],
 		["status", "complete"],
 		["expand[]", "data.payment_intent.latest_charge"]
-	])).filter((x) => x.payment_status === "paid").map((x) => ({
+	])))).flat().filter((x) => x.payment_status === "paid").map((x) => ({
 		app,
 		conta: x.client_reference_id ?? null,
 		contato: x.customer_details?.email ?? null,
@@ -6640,36 +6640,66 @@ async function enviar(a, m, k) {
 	}
 	return "falhou";
 }
-// fonte/servidor/avisar.ts
+// fonte/servidor/textos.ts
 const NOME = {
 	veio: "VEIO",
 	brincaz: "BRINCAZ"
 };
+/** Quem não informou o nome fica com o e-mail ou "Minha empresa". */
+const semNome = (n) => !n?.trim() || n.includes("@") || /^minha (empresa|loja|locadora)$/i.test(n.trim());
+const quemE = (n) => semNome(n) ? "Um cliente" : n.trim();
+function redigir(app, p, placar) {
+	const site = NOME[app], quem = quemE(p.nome), base = {
+		marca: `${app}-${p.id}`,
+		app
+	};
+	if (p.tipo === "pagamento") return {
+		...base,
+		titulo: `${quem} ${p.detalhe === "vitalicio" ? "comprou o Vitalício" : "assinou o Mensal"} do ${site}`,
+		texto: "Pagamento confirmado"
+	};
+	if (p.tipo === "avaliacao") {
+		const oque = {
+			elogio: "um elogio",
+			sugestao: "uma sugestão",
+			problema: "um problema"
+		}[p.detalhe ?? ""] ?? "um recado";
+		return {
+			...base,
+			titulo: `${quem} mandou ${oque} no ${site}`,
+			texto: "Toque para ler em Avaliações"
+		};
+	}
+	const usou = app === "veio" ? "orçamento" : "reserva";
+	const conta = placar && placar.total > 0 ? `É o ${placar.total}º cadastro${placar.usaram > 0 ? `, e ${placar.usaram} já ${placar.usaram === 1 ? "fez" : "fizeram"} ${usou}` : ""}` : "Acabou de criar uma conta";
+	if (!semNome(p.nome)) return {
+		...base,
+		titulo: `${quem} se cadastrou no ${site}`,
+		texto: conta
+	};
+	return {
+		...base,
+		titulo: `Novo cadastro no ${site}`,
+		texto: p.nome?.includes("@") ? `${p.nome.trim()} · ${conta.replace("É", "é")}` : `Ainda sem nome · ${conta.replace("É", "é")}`
+	};
+}
+// fonte/servidor/avisar.ts
 const reais = (c) => (c / 100).toLocaleString("pt-BR", {
 	style: "currency",
 	currency: "BRL"
 });
-function redigir(app, p) {
-	const quem = p.nome ?? "Um cliente", marca = `${app}-${p.id}`;
-	if (p.tipo === "pagamento") return {
-		titulo: `Pagamento no ${NOME[app]}`,
-		texto: `${quem} ${p.detalhe === "vitalicio" ? "comprou o Vitalício" : "assinou o Mensal"}`,
-		marca
-	};
-	if (p.tipo === "avaliacao") return {
-		titulo: `Recado no ${NOME[app]}`,
-		texto: `${quem} mandou ${{
-			elogio: "um elogio",
-			sugestao: "uma sugestão",
-			problema: "um problema"
-		}[p.detalhe ?? ""] ?? "uma mensagem"}`,
-		marca
-	};
-	return {
-		titulo: `Novo cadastro no ${NOME[app]}`,
-		texto: `${quem} acabou de criar uma conta`,
-		marca
-	};
+/** Se a contagem falhar, o aviso sai sem ela. */
+async function contar(app) {
+	try {
+		const [contas, usos] = await Promise.all([rpc(app, "painel_contas"), rpc(app, "painel_uso")]);
+		const clientes = new Set(contas.filter((c) => !c.sua && !CONTAS_DO_DONO.includes(c.id)).map((c) => c.id));
+		return {
+			total: clientes.size,
+			usaram: usos.filter((u) => clientes.has(u.conta) && u.itens.criados > 0).length
+		};
+	} catch {
+		return null;
+	}
 }
 async function GET() {
 	const fim = new Response(null, {
@@ -6692,7 +6722,8 @@ async function GET() {
 		};
 		await Promise.all(["veio", "brincaz"].map(async (app) => {
 			const pendentes = await rpc(app, "painel_avisos_pegar"), feitos = [];
-			for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || await mandar(p.tipo, redigir(app, p))) feitos.push(p.id);
+			const placar = pendentes.some((p) => p.tipo === "cadastro" && !p.sua) ? await contar(app) : null;
+			for (const p of pendentes) if (p.sua || CONTAS_DO_DONO.includes(p.conta) || await mandar(p.tipo, redigir(app, p, placar))) feitos.push(p.id);
 			if (feitos.length) await rpc(app, "painel_avisos_feito", { p_ids: feitos });
 		}));
 		const stripe = process.env.STRIPE_CHAVE_LEITURA?.trim() ?? "";
@@ -6706,9 +6737,10 @@ async function GET() {
 			for (const chave of atrasados.size ? await rpc("veio", "painel_atraso_novos", { p_chaves: [...atrasados.keys()] }) : []) {
 				const c = atrasados.get(chave);
 				await mandar("atraso", {
-					titulo: `Mensalidade atrasada no ${NOME[c.app]}`,
-					texto: `${c.nome}: ${reais(c.devendo)} em aberto`,
-					marca: chave
+					titulo: `${quemE(c.nome)} está com o ${NOME[c.app]} atrasado`,
+					texto: `${reais(c.devendo)} em aberto`,
+					marca: chave,
+					app: c.app
 				});
 			}
 		}
