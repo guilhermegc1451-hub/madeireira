@@ -521,18 +521,23 @@ if(c.situacao===`cancelado`)return c.ate?new Date(c.ate)>new Date?`Usa até ${ja
 if(c.situacao===`ativo`&&c.mensalidade!==null&&c.ate)return`Renova em ${jaDia(c.ate)}`;
 if(c.plano===`Período de teste`&&c.ate)return`Testando grátis até ${jaDia(c.ate)}`;
 return`Entrou em ${jaDia(c.criadoEm)}`}
-function jaMsg(c){let a=jaAPP[c.app],oi=`Olá! Aqui é o Guilherme, do ${a}.`;
-if(c.situacao===`atrasado`)return`${oi} A cobrança do plano Mensal da ${c.nome} não passou. Para continuar sem limite, é só atualizar o pagamento aqui: ${jaPORTAL}\nSe precisar de ajuda, me chama.`;
-if(c.situacao===`cancelado`)return`${oi} Vi que a ${c.nome} cancelou o plano. Pode me contar o que faltou? Sua resposta me ajuda a melhorar o ${a}.`;
-if(c.situacao===`gratis`){let q=c.nome.includes(`@`)?`você`:`a ${c.nome}`,v=c.app===`veio`;return jaEtapa(c)===`usou`?`${oi} O que você está achando do ${a} até agora? Se tiver alguma dúvida ou ideia, me chama.`:`${oi} Vi que ${q} criou uma conta, obrigado por testar! Quer ajuda para ${v?`montar o primeiro orçamento`:`cadastrar os brinquedos e receber a primeira reserva`}? É só me responder que eu te explico.`}
-return`${oi} Tudo certo com a ${c.nome}? Se precisar de algo no ${a}, me chama.`}
-function jaContato(c,m){let t=encodeURIComponent(m||jaMsg(c)),n=(c.whatsapp||``).replace(/\D/g,``);
-if(n.length>=10)return[`https://wa.me/${n.length<=11?`55`+n:n}?text=${t}`,`Chamar no WhatsApp`];
-return c.email?[`mailto:${c.email}?subject=${jaAPP[c.app]}&body=${t}`,`Escrever e-mail`]:null}
+/* passo a passo de como avaliar, igual ao que a pessoa vê hoje em cada app; se a tela de lá mudar, mudar aqui */
+var jaAVALIAR={veio:[`Entre na sua conta em https://www.veioapp.com.br`,`Na tela *Início*, desça até o fim e toque em *Tem uma ideia para o VEIO? Conte para a gente*`,`Escolha *Sugestão*, *Problema* ou *Elogio*`,`Toque nas estrelas para dar sua nota, de 1 a 5`,`Escreva o que gostou ou o que faltou e toque em *Enviar*`],
+brincaz:[`Entre na sua conta em https://brincaz.com.br`,`Toque em *Mais* e depois em *Enviar sugestão*`,`Escolha *Sugestão*, *Problema* ou *Elogio*`,`Toque nas estrelas para dar sua nota, de 1 a 5`,`Escreva o que gostou ou o que faltou e toque em *Enviar mensagem*`]};
+function jaSemNome(n){return!n.trim()||/@|^minha (empresa|loja|locadora)$/i.test(n.trim())}
+function jaPede(c){return c.situacao!==`atrasado`&&c.situacao!==`bloqueado`&&!c.avaliou}
+function jaMsg(c){let a=jaAPP[c.app],v=c.app===`veio`,oi=`Olá${jaSemNome(c.nome)?``:`, ${c.nome.trim()}`}! Aqui é o Guilherme, criador do ${a}. Tudo bem?`;
+if(c.situacao===`atrasado`)return`${oi}\n\nA cobrança do seu plano Mensal não passou. Para continuar sem limite, é só atualizar o pagamento aqui: ${jaPORTAL}\n\nSe precisar de ajuda, me chama.`;
+if(!jaPede(c))return c.avaliou?`${oi}\n\nRecebi sua avaliação, muito obrigado! Se tiver mais alguma ideia ou dúvida, me chama por aqui.`:`${oi}\n\nSe precisar de algo no ${a}, me chama por aqui.`;
+let motivo=c.situacao===`cancelado`?`Vi que você cancelou o plano, e queria muito saber o que faltou para você.`:jaEtapa(c)===`usou`?`Vi que você já ${v?`fez orçamento`:`teve reserva`} no ${a}, que legal! Queria saber o que você está achando.`:`Obrigado por se cadastrar! Mesmo que você ainda não tenha ${v?`feito um orçamento`:`recebido uma reserva`}, sua opinião já ajuda muito.`;
+return`${oi}\n\n${motivo} Estou melhorando o ${a} com a opinião de quem trabalha no ramo. Avaliar leva 1 minuto:\n\n${jaAVALIAR[c.app].map((p,i)=>`${i+1}. ${p}`).join(`\n`)}\n\nPode ser sincero, eu leio tudo. Se preferir, é só me responder por aqui!`}
+function jaContato(c,m){let pede=!m&&jaPede(c),txt=m||jaMsg(c),n=(c.whatsapp||``).replace(/\D/g,``);
+if(n.length>=10)return[`https://wa.me/${n.length<=11?`55`+n:n}?text=${encodeURIComponent(txt)}`,pede?`Pedir avaliação no WhatsApp`:`Chamar no WhatsApp`];
+return c.email?[`mailto:${c.email}?subject=${encodeURIComponent(pede?`O que você achou do ${jaAPP[c.app]}?`:jaAPP[c.app])}&body=${encodeURIComponent(txt.replace(/\*/g,``))}`,pede?`Pedir avaliação por e-mail`:`Escrever e-mail`]:null}
 async function jaPedir(url,corpo){let s=(await h6.auth.getSession()).data.session;if(!s)throw Error(`Sua sessão expirou. Entre de novo.`);let r;
 try{r=await fetch(url,{method:corpo?`POST`:`GET`,body:corpo?JSON.stringify(corpo):void 0,headers:{Authorization:`Bearer ${s.access_token}`,...(corpo?{"Content-Type":`application/json`}:{})},cache:`no-store`,signal:AbortSignal.timeout(35e3)})}catch{throw Error(`Sem resposta. Confira sua internet e tente de novo.`)}
 let d=await r.json().catch(()=>null);if(!r.ok||!d)throw Error(d&&d.erro||`Não consegui carregar agora. Tente de novo.`);return d}
-async function jaBuscar(){let d=await jaPedir(`/api/meus-apps`);if(!d.clientes)throw Error(`Não consegui carregar agora. Tente de novo.`);return d}
+async function jaBuscar(){let d=await jaPedir(`/api/meus-apps`);if(!d.clientes)throw Error(`Não consegui carregar agora. Tente de novo.`);d.clientes.forEach(c=>{c.avaliou=!!c.email&&(d.avaliacoes||[]).some(a=>a.app===c.app&&a.email===c.email)});return d}
 /* ---- notificações no celular ---- */
 var jaAVISOS=[[`cadastro`,`Cadastros`],[`pagamento`,`Pagamentos`],[`atraso`,`Atrasos`],[`avaliacao`,`Avaliações`]],jaInstalar=null;
 window.addEventListener(`beforeinstallprompt`,e=>{e.preventDefault(),jaInstalar=e,window.dispatchEvent(new Event(`ja:instalar`))});window.addEventListener(`appinstalled`,()=>{jaInstalar=null,window.dispatchEvent(new Event(`ja:instalar`))});
