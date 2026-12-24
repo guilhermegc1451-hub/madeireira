@@ -2,6 +2,7 @@
 import { conferirDono, lerToken, responder } from './acesso.js';
 import { FalhaDeLeitura, assinaturas, cabSupabase, codigo, contas, data, ler, listaStripe, vendasVitalicias } from './coletar.js';
 import { BRINCAZ_URL, VEIO_URL } from './config.js';
+import { lerMeta, type LeituraMeta } from './meta.js';
 import type { App, ContaBruta, DiaFunil, Funil, Gasto } from './tipos.js';
 
 export const config = { maxDuration: 30 };
@@ -38,7 +39,7 @@ function vendasRecentes(chave: string) {
   return guardadas.lista;
 }
 
-export function montarFunil(contasTodas: ContaBruta[], visitas: Record<App, Visita[]>, lista: Venda[], gastos: Gasto[], agora: Date): Funil {
+export function montarFunil(contasTodas: ContaBruta[], visitas: Record<App, Visita[]>, lista: Venda[], gastos: Gasto[], meta: LeituraMeta, agora: Date): Funil {
   const dias = new Map<string, DiaFunil>();
   const no = (app: App, dia: string) => {
     const k = `${app}:${dia}`;
@@ -56,7 +57,7 @@ export function montarFunil(contasTodas: ContaBruta[], visitas: Record<App, Visi
   const desde = (app: App) => visitas[app].map((v) => v.dia).sort()[0] ?? null;
   return {
     dias: [...dias.values()].sort((a, b) => a.dia.localeCompare(b.dia)),
-    contandoDesde: { veio: desde('veio'), brincaz: desde('brincaz') }, anuncios: null, gastos, geradoEm: agora.toISOString(),
+    contandoDesde: { veio: desde('veio'), brincaz: desde('brincaz') }, ...meta, gastos, geradoEm: agora.toISOString(),
   };
 }
 
@@ -94,11 +95,12 @@ async function porta(req: Request, fazer: (k: { veio: string; brincaz: string; s
 
 export const GET = (req: Request) => porta(req, async (k) => {
   const visitas = (app: App) => ler(`O banco do ${app.toUpperCase()}`, `${app === 'veio' ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_visitas`, cabSupabase(k[app])) as Promise<Visita[]>;
-  const [cv, cb, vv, vb, lista, gastos] = await Promise.all([
+  const [cv, cb, vv, vb, lista, gastos, meta] = await Promise.all([
     contas('veio', k.veio), contas('brincaz', k.brincaz), visitas('veio'), visitas('brincaz'), vendasRecentes(k.stripe),
     ler('O banco do VEIO', `${VEIO_URL}/rest/v1/rpc/painel_gastos`, cabSupabase(k.veio)) as Promise<Gasto[]>,
+    lerMeta(process.env.META_CHAVE_LEITURA?.trim() ?? '', diaBR(new Date())),
   ]);
-  return responder(200, montarFunil([...cv, ...cb], { veio: vv, brincaz: vb }, lista, gastos, new Date()));
+  return responder(200, montarFunil([...cv, ...cb], { veio: vv, brincaz: vb }, lista, gastos, meta, new Date()));
 });
 
 export const POST = (req: Request) => porta(req, async (k) => {

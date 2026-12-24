@@ -20,3 +20,7 @@ export const LINKS_VITALICIO: Record<App, string[]> = { // quando o preço mudar
   veio: ['plink_1Upu0II8U0H9b25BoKqtgUwV', 'plink_1UoYcpI8U0H9b25BI0a288MB'],
   brincaz: ['plink_1UpoRrI8U0H9b25B1kKJLgVb', 'plink_1UouyYI8U0H9b25BY7VSqXuJ'],
 };
+
+// Conta de anúncios da Meta (o número é público; a chave fica na Vercel) e o dia em que os apps começaram.
+export const META_CONTA = '1157906286644481';
+export const META_DESDE = '2026-12-19';

@@ -58,4 +58,6 @@ export interface DiaFunil { app: App; dia: string; paginas: number; daMeta: numb
 export interface Gasto { id: number; app: App | 'os_dois'; tipo: string; descricao: string; valor: number; dia: string }
 /** Cliques e gasto por dia, direto da Meta. Null enquanto a conta de anúncios não estiver conectada. */
 export type Anuncios = { app: App; dia: string; cliques: number; gasto: number }[] | null;
-export interface Funil { dias: DiaFunil[]; contandoDesde: Record<App, string | null>; anuncios: Anuncios; gastos: Gasto[]; geradoEm: string }
+export interface Funil { dias: DiaFunil[]; contandoDesde: Record<App, string | null>; anuncios: Anuncios; semApp: CampanhaSemApp[]; metaErro: string | null; gastos: Gasto[]; geradoEm: string }
+/** Campanha cujo nome não diz se é do VEIO ou do BRINCAZ: fica fora da soma e aparece na tela. */
+export interface CampanhaSemApp { nome: string; gasto: number; cliques: number }

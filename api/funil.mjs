@@ -13,6 +13,8 @@ const LINKS_VITALICIO = {
 	veio: ["plink_1Upu0II8U0H9b25BoKqtgUwV", "plink_1UoYcpI8U0H9b25BI0a288MB"],
 	brincaz: ["plink_1UpoRrI8U0H9b25B1kKJLgVb", "plink_1UouyYI8U0H9b25BY7VSqXuJ"]
 };
+const META_CONTA = "1157906286644481";
+const META_DESDE = "2026-12-19";
 // fonte/servidor/coletar.ts
 var FalhaDeLeitura = class extends Error {};
 const LIMITE_MS = 12e3;
@@ -139,6 +141,114 @@ async function conferirDono(token) {
 	return ((await b.json())?.workspaces ?? []).some((a) => a.slug === "personal" && a.role === "owner") ? null : 403;
 }
 const lerToken = (req) => /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(req.headers.get("authorization") ?? "")?.[1];
+// fonte/servidor/meta.ts
+const VERSAO = "v25.0";
+const CAMPOS = "campaign_id,campaign_name,spend,inline_link_clicks,account_currency";
+const VAZIA = (metaErro) => ({
+	anuncios: null,
+	semApp: [],
+	metaErro
+});
+var ErroMeta = class extends Error {};
+const recado = (codigo) => codigo === 190 ? "A chave da Meta não vale mais. Gere outra e troque na Vercel." : [
+	10,
+	200,
+	272,
+	294
+].includes(codigo) || codigo === 100 ? "A chave da Meta não tem acesso a esta conta de anúncios." : [
+	4,
+	17,
+	613,
+	8e4,
+	80004
+].includes(codigo) ? "A Meta pediu uma pausa nas consultas. Volta sozinho em alguns minutos." : "A Meta não respondeu agora. Tento de novo em instantes.";
+/** O nome da campanha diz de qual app ela é. Com os dois nomes, ou nenhum, não dá para saber. */
+function appDaCampanha(nome) {
+	const n = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+	const v = /(^|[^a-z])veio(app)?([^a-z]|$)/.test(n);
+	return v === n.includes("brincaz") ? null : v ? "veio" : "brincaz";
+}
+async function buscar(chave, ate) {
+	const linhas = [];
+	let depois = "";
+	for (let p = 0; p < 20; p++) {
+		const q = new URLSearchParams({
+			level: "campaign",
+			time_increment: "1",
+			fields: CAMPOS,
+			limit: "500",
+			time_range: JSON.stringify({
+				since: META_DESDE,
+				until: ate
+			})
+		});
+		if (depois) q.set("after", depois);
+		const r = await fetch(`https://graph.facebook.com/${VERSAO}/act_${META_CONTA}/insights?${q}`, {
+			headers: { Authorization: `Bearer ${chave}` },
+			signal: AbortSignal.timeout(12e3),
+			redirect: "error"
+		}).catch(() => null);
+		const c = await r?.json().catch(() => null);
+		if (!r?.ok || !Array.isArray(c?.data)) {
+			console.error("meta recusou", r?.status ?? "sem resposta", c?.error?.code ?? "", c?.error?.error_subcode ?? "");
+			throw new ErroMeta(recado(Number(c?.error?.code ?? 0)));
+		}
+		linhas.push(...c.data);
+		depois = c.paging?.next ? c.paging?.cursors?.after ?? "" : "";
+		if (!depois) return linhas;
+	}
+	throw new ErroMeta("A conta de anúncios tem registros demais para carregar de uma vez.");
+}
+function separar(linhas) {
+	if (linhas.some((l) => l.account_currency && l.account_currency !== "BRL")) return VAZIA("A conta de anúncios não está em reais, então não somei o gasto.");
+	const dias = /* @__PURE__ */ new Map();
+	const fora = /* @__PURE__ */ new Map();
+	for (const l of linhas) {
+		const gasto = Math.round(Number(l.spend ?? 0) * 100) || 0, cliques = Number(l.inline_link_clicks ?? 0) || 0, nome = String(l.campaign_name ?? "Sem nome"), app = appDaCampanha(nome);
+		if (!app) {
+			const f = fora.get(l.campaign_id) ?? {
+				nome,
+				gasto: 0,
+				cliques: 0
+			};
+			f.gasto += gasto;
+			f.cliques += cliques;
+			fora.set(l.campaign_id, f);
+			continue;
+		}
+		const k = `${app}:${l.date_start}`, d = dias.get(k) ?? {
+			app,
+			dia: l.date_start,
+			cliques: 0,
+			gasto: 0
+		};
+		d.cliques += cliques;
+		d.gasto += gasto;
+		dias.set(k, d);
+	}
+	return {
+		anuncios: [...dias.values()],
+		semApp: [...fora.values()].filter((f) => f.gasto > 0).sort((a, b) => b.gasto - a.gasto),
+		metaErro: null
+	};
+}
+let boa = null;
+let proxima = 0;
+let atual = null;
+function lerMeta(chave, hoje) {
+	if (!chave) return Promise.resolve(VAZIA(null));
+	if (atual && Date.now() < proxima) return atual;
+	proxima = Date.now() + 3e5;
+	atual = buscar(chave, hoje).then((l) => boa = separar(l)).catch((e) => {
+		proxima = Date.now() + 6e4;
+		const metaErro = e instanceof ErroMeta ? e.message : recado(0);
+		return boa ? {
+			...boa,
+			metaErro
+		} : VAZIA(metaErro);
+	});
+	return atual;
+}
 // fonte/servidor/funil.ts
 const config = { maxDuration: 30 };
 const diaBR = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(d));
@@ -185,7 +295,7 @@ function vendasRecentes(chave) {
 	}
 	return guardadas.lista;
 }
-function montarFunil(contasTodas, visitas, lista, gastos, agora) {
+function montarFunil(contasTodas, visitas, lista, gastos, meta, agora) {
 	const dias = /* @__PURE__ */ new Map();
 	const no = (app, dia) => {
 		const k = `${app}:${dia}`;
@@ -217,7 +327,7 @@ function montarFunil(contasTodas, visitas, lista, gastos, agora) {
 			veio: desde("veio"),
 			brincaz: desde("brincaz")
 		},
-		anuncios: null,
+		...meta,
 		gastos,
 		geradoEm: agora.toISOString()
 	};
@@ -274,18 +384,19 @@ async function porta(req, fazer) {
 }
 const GET = (req) => porta(req, async (k) => {
 	const visitas = (app) => ler(`O banco do ${app.toUpperCase()}`, `${app === "veio" ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_visitas`, cabSupabase(k[app]));
-	const [cv, cb, vv, vb, lista, gastos] = await Promise.all([
+	const [cv, cb, vv, vb, lista, gastos, meta] = await Promise.all([
 		contas("veio", k.veio),
 		contas("brincaz", k.brincaz),
 		visitas("veio"),
 		visitas("brincaz"),
 		vendasRecentes(k.stripe),
-		ler("O banco do VEIO", `${VEIO_URL}/rest/v1/rpc/painel_gastos`, cabSupabase(k.veio))
+		ler("O banco do VEIO", `${VEIO_URL}/rest/v1/rpc/painel_gastos`, cabSupabase(k.veio)),
+		lerMeta(process.env.META_CHAVE_LEITURA?.trim() ?? "", diaBR(/* @__PURE__ */ new Date()))
 	]);
 	return responder(200, montarFunil([...cv, ...cb], {
 		veio: vv,
 		brincaz: vb
-	}, lista, gastos, /* @__PURE__ */ new Date()));
+	}, lista, gastos, meta, /* @__PURE__ */ new Date()));
 });
 const POST = (req) => porta(req, async (k) => {
 	const c = await req.json().catch(() => null);

@@ -11,6 +11,7 @@ Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, na área 
 - `STRIPE_CHAVE_LEITURA`: chave restrita do modo real (`rk_live_`), com Leitura em Subscriptions, Invoices, Customers, Checkout Sessions, PaymentIntents e Charges
 - `VEIO_CHAVE_SECRETA`: chave secreta (`sb_secret_`) do Supabase do VEIO
 - `BRINCAZ_CHAVE_SECRETA`: chave secreta (`sb_secret_`) do Supabase do BRINCAZ
+- `META_CHAVE_LEITURA`: token do usuário do sistema QG na Meta, só com `ads_read`
 
 Depois de cadastrar, publicar de novo (Redeploy). As chaves nunca vão para o GitHub nem para conversas.
 
@@ -20,6 +21,6 @@ O banco anota cadastros, pagamentos e recados numa fila (`banco/*-notificacoes.s
 
 ## Área Apps: Funil e Gastos
 
-`api/funil.mjs` (de `servidor/funil.ts`) soma por dia: visitas (`painel_visitas` nos dois bancos), cadastros e vendas (primeira cobrança paga na Stripe ou Vitalício). Os gastos anotados ficam no banco do VEIO (`banco/veio-gastos.sql`). O contador dos sites está em `src/lib/visitas.ts` de cada app e soma só a quantidade por dia. `anuncios` vem null até conectar a leitura da Meta.
+`api/funil.mjs` (de `servidor/funil.ts`) soma por dia: visitas (`painel_visitas` nos dois bancos), cadastros e vendas (primeira cobrança paga na Stripe ou Vitalício). Os gastos anotados ficam no banco do VEIO (`banco/veio-gastos.sql`). O contador dos sites está em `src/lib/visitas.ts` de cada app e soma só a quantidade por dia. Cliques e gasto vêm da Meta (`servidor/meta.ts`, só leitura, a cada 5 minutos), separados pelo nome da campanha.
 
 A Empresa mostra só Dashboard, Leads, Vendas e Tabela de Preços. As outras páginas saíram do menu, mas os dados e os endereços continuam.
