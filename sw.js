@@ -12,7 +12,7 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil((async () => {
-    const url = new URL('/#/personal/apps', self.location.origin).href;
+    const url = new URL('/#/apps/dashboard', self.location.origin).href;
     const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of abertas) {
       try { const n = await c.navigate(url); await (n || c).focus(); return; } catch { /* tenta a próxima */ }

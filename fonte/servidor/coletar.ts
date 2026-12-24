@@ -9,7 +9,7 @@ export class FalhaDeLeitura extends Error {}
 const LIMITE_MS = 12_000, MAX_PAGINAS = 200;
 type Json = any;
 
-async function ler(origem: string, url: string, headers: Record<string, string>): Promise<Json> {
+export async function ler(origem: string, url: string, headers: Record<string, string>): Promise<Json> {
   let r: Response;
   try {
     r = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(LIMITE_MS), redirect: 'error' });
@@ -26,7 +26,7 @@ export const cabSupabase = (chave: string): Record<string, string> =>
   chave.startsWith('sb_') ? { apikey: chave } : { apikey: chave, Authorization: `Bearer ${chave}` };
 
 /** Consulta de leitura criada em cada banco (pasta banco/). Devolve só o que o painel mostra. */
-async function contas(app: App, chave: string): Promise<ContaBruta[]> {
+export async function contas(app: App, chave: string): Promise<ContaBruta[]> {
   const v = app === 'veio';
   const linhas = await ler(v ? 'O banco do VEIO' : 'O banco do BRINCAZ', `${v ? VEIO_URL : BRINCAZ_URL}/rest/v1/rpc/painel_contas`, cabSupabase(chave)) as Json[];
   return linhas.map((l) => ({
@@ -48,7 +48,7 @@ async function usos(app: App, chave: string): Promise<[string, Uso][]> {
   return linhas.map((l) => [`${app}:${l.conta}`, { ultimo: l.ultimo, feitoEm: l.feito_em, itens: l.itens }]);
 }
 
-async function listaStripe(chave: string, caminho: string, params: [string, string][]): Promise<Json[]> {
+export async function listaStripe(chave: string, caminho: string, params: [string, string][]): Promise<Json[]> {
   const tudo: Json[] = [];
   let depois = '';
   for (let p = 0; p < MAX_PAGINAS; p++) {
@@ -62,10 +62,10 @@ async function listaStripe(chave: string, caminho: string, params: [string, stri
   throw new FalhaDeLeitura('A Stripe tem registros demais para carregar de uma vez.');
 }
 
-const data = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
-const codigo = (x: Json): string => (typeof x === 'string' ? x : x?.id ?? '');
+export const data = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
+export const codigo = (x: Json): string => (typeof x === 'string' ? x : x?.id ?? '');
 
-async function assinaturas(chave: string): Promise<AssinaturaBruta[]> {
+export async function assinaturas(chave: string): Promise<AssinaturaBruta[]> {
   const subs = await listaStripe(chave, 'subscriptions', [['status', 'all'], ['expand[]', 'data.customer']]);
   return subs.flatMap((s): AssinaturaBruta[] => {
     const itens = (s.items?.data ?? []) as Json[];
@@ -88,12 +88,12 @@ async function faturasAbertas(chave: string): Promise<FaturaAberta[]> {
   }));
 }
 
-async function vendasVitalicias(chave: string, app: App): Promise<VendaVitalicia[]> {
+export async function vendasVitalicias(chave: string, app: App): Promise<VendaVitalicia[]> {
   const partes = await Promise.all(LINKS_VITALICIO[app].map((link) => listaStripe(chave, 'checkout/sessions', [
     ['payment_link', link], ['status', 'complete'], ['expand[]', 'data.payment_intent.latest_charge'],
   ])));
   return partes.flat().filter((x) => x.payment_status === 'paid').map((x) => ({
-    app, conta: x.client_reference_id ?? null, contato: x.customer_details?.email ?? null,
+    app, conta: x.client_reference_id ?? null, contato: x.customer_details?.email ?? null, em: data(x.created),
     pago: x.amount_total ?? 0, reembolsado: x.payment_intent?.latest_charge?.amount_refunded ?? 0,
   }));
 }

@@ -1,0 +1,15 @@
+.shell[data-ws=apps] .search-trigger,.shell[data-ws=apps] .quick-trigger{display:none}
+.ws-icon[data-ws=apps]{background:none;padding:0;overflow:hidden}
+.ja-funil{list-style:none;margin:0 auto;padding:0;max-width:460px}
+.ja-funil p{margin:0;padding:5px 0;min-height:30px;text-align:center;font-size:13px;color:var(--text-2)}
+.ja-etapa{height:76px;display:grid;align-content:center;justify-items:center;gap:1px;color:#fff;text-align:center;line-height:1.25}
+.ja-etapa span{font-size:13.5px}.ja-etapa strong{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}.ja-etapa small{font-size:12.5px}
+.ja-etapa.e0{background:#0f8a51;clip-path:polygon(0 0,100% 0,93% 100%,7% 100%)}
+.ja-etapa.e1{background:#0d7a48;clip-path:polygon(9% 0,91% 0,84% 100%,16% 100%)}
+.ja-etapa.e2{background:#0b693e;clip-path:polygon(18% 0,82% 0,75% 100%,25% 100%)}
+.ja-etapa.e3{background:#095833;clip-path:polygon(27% 0,73% 0,66% 100%,34% 100%)}
+.ja-etapa.sem{background:rgba(var(--tint),.09);color:var(--text-2)}
+.ja-nota{margin:14px 0 0;font-size:13.5px;line-height:1.5}
+.ja-form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px;align-items:end}
+.ja-campo{display:grid;gap:6px;font-size:13.5px}.ja-campo .input{font-size:16px;min-width:0;width:100%}.ja-form p{margin:0;grid-column:1/-1}
+.shell[data-ws=apps] .mobile-nav{grid-template-columns:repeat(4,1fr)}.shell[data-ws=apps] .mobile-nav-dot{width:25%}

@@ -1,6 +1,6 @@
 # Meus Apps (QG)
 
-Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, em Empresa > Meus Apps. Só o Proprietário vê. Só consulta: não cobra, não cancela e não altera nada.
+Clientes ativos, atrasados, grátis e cancelados do VEIO e do BRINCAZ, na área Apps > Meus Apps. Só o Proprietário vê. Só consulta: não cobra, não cancela e não altera nada.
 
 - `../index.html`: o sistema, já com a parte nova encaixada por `aplicar.py`
 - `../api/meus-apps.mjs`: servidor, gerado a partir de `servidor/porta.ts`
@@ -17,3 +17,9 @@ Depois de cadastrar, publicar de novo (Redeploy). As chaves nunca vão para o Gi
 ## Notificações no celular
 
 O banco anota cadastros, pagamentos e recados numa fila (`banco/*-notificacoes.sql`) e dá um toque em `/api/avisar`, que envia. Atrasos: uma vez por dia, pelo agendamento em `vercel.json`. `/api/avisos` liga, ajusta e desliga cada celular (só o Proprietário). As chaves de envio nascem sozinhas e ficam no banco do VEIO. Se o aviso falhar, o cadastro do cliente continua normal.
+
+## Área Apps: Funil e Gastos
+
+`api/funil.mjs` (de `servidor/funil.ts`) soma por dia: visitas (`painel_visitas` nos dois bancos), cadastros e vendas (primeira cobrança paga na Stripe ou Vitalício). Os gastos anotados ficam no banco do VEIO (`banco/veio-gastos.sql`). O contador dos sites está em `src/lib/visitas.ts` de cada app e soma só a quantidade por dia. `anuncios` vem null até conectar a leitura da Meta.
+
+A Empresa mostra só Dashboard, Leads, Vendas e Tabela de Preços. As outras páginas saíram do menu, mas os dados e os endereços continuam.

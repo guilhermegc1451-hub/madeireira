@@ -1,6 +1,5 @@
 /* ===== Meus Apps (VEIO e BRINCAZ) · só o Proprietário vê; os dados vêm de /api/meus-apps ===== */
 var jaDono=!1,jaCache=null;
-function jaMenu(w){return jaDono||w.id!==`personal`?w:{...w,nav:w.nav.filter(i=>i.id!==`apps`)}}
 var jaAPP={veio:`VEIO`,brincaz:`BRINCAZ`},jaSIT={atrasado:[`Atrasado`,`bad`],ativo:[`Ativo`,`good`],gratis:[`Grátis`,`neutral`],cancelado:[`Cancelado`,`muted`],bloqueado:[`Bloqueado`,`muted`]},jaPESO={atrasado:0,ativo:1,gratis:2,cancelado:3,bloqueado:4},jaGRUPOS=[[`atrasado`,`Atrasados`],[`ativo`,`Ativos`],[`gratis`,`Grátis`],[`cancelado`,`Cancelados`]];
 var jaPORTAL=`https://billing.stripe.com/p/login/bJe3cv5go9tGbuOcLR3VC00`,jaTZ={timeZone:`America/Sao_Paulo`};
 function jaDia(d){return new Date(d).toLocaleDateString(`pt-BR`,{...jaTZ,day:`2-digit`,month:`2-digit`,year:`2-digit`})}

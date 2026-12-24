@@ -51,4 +51,11 @@ export interface AssinaturaBruta {
   periodoFim: string | null; vaiCancelar: boolean; encerradaEm: string | null; criadaEm: string;
 }
 export interface FaturaAberta { assinatura: string; valor: number; desde: string }
-export interface VendaVitalicia { app: App; conta: string | null; contato: string | null; pago: number; reembolsado: number }
+export interface VendaVitalicia { app: App; conta: string | null; contato: string | null; pago: number; reembolsado: number; em?: string | null }
+
+/** Um dia do funil de um app: só quantidades. */
+export interface DiaFunil { app: App; dia: string; paginas: number; daMeta: number; cadastros: number; vendas: number }
+export interface Gasto { id: number; app: App | 'os_dois'; tipo: string; descricao: string; valor: number; dia: string }
+/** Cliques e gasto por dia, direto da Meta. Null enquanto a conta de anúncios não estiver conectada. */
+export type Anuncios = { app: App; dia: string; cliques: number; gasto: number }[] | null;
+export interface Funil { dias: DiaFunil[]; contandoDesde: Record<App, string | null>; anuncios: Anuncios; gastos: Gasto[]; geradoEm: string }
